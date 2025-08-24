@@ -3,19 +3,22 @@
 {% block title %}Log In{% endblock %}
 
 {% block extra_head %}
-  {# Page-specific styles for auth screens #}
   <link href="{% static 'css/auth.css' %}" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
 <div class="center">
-  <div class="card">
-    <div class="tabs">
-      {% with cur=request.resolver_match.url_name %}
-        <a class="tab {% if cur == 'login' %}active{% endif %}" href="{% url 'login' %}">LOGIN</a>
-        <a class="tab {% if cur == 'register' %}active{% endif %}" href="{% url 'register' %}">REGISTER</a>
-      {% endwith %}
+  <div class="auth-card">
+    {% with cur=request.resolver_match.url_name %}
+    <div class="tabs seg" data-active="{{ cur }}">
+      <a class="tab {% if cur == 'login' %}active{% endif %}" data-key="login" href="{% url 'login' %}">LOGIN</a>
+      <a class="tab {% if cur == 'register' %}active{% endif %}" data-key="register" href="{% url 'register' %}">REGISTER</a>
+      {# indicator injected by JS #}
     </div>
+    {% endwith %}
+
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Log in to continue your tasks and keep momentum.</div>
 
     {% if form.non_field_errors %}
       <div class="non-field-errors">{{ form.non_field_errors }}</div>
@@ -26,20 +29,24 @@
       <div class="field">
         <label>Username or Email</label>
         <input class="input" type="text" name="username" autocomplete="username" required autofocus
-               value="{{ form.username.value|default_if_none:'' }}">
+               placeholder="Your username or email" value="{{ form.username.value|default_if_none:'' }}">
         {% if form.username.errors %}<ul class="errorlist">{{ form.username.errors }}</ul>{% endif %}
       </div>
       <div class="field">
         <label>Password</label>
-        <input class="input" type="password" name="password" autocomplete="current-password" required>
+        <input class="input" type="password" name="password" autocomplete="current-password" required placeholder="••••••••">
         {% if form.password.errors %}<ul class="errorlist">{{ form.password.errors }}</ul>{% endif %}
       </div>
 
       <div class="actions">
-        <a class="helper" href="{% url 'password_reset' %}">Forgot Password?</a>
-        <button class="btn" type="submit">Log In</button>
+        <a class="helper" href="{% url 'password_reset' %}">Forgot password?</a>
+        <button class="btn primary" type="submit">Log In</button>
       </div>
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'js/auth.js' %}"></script>
 {% endblock %}

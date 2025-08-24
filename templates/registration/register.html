@@ -3,19 +3,21 @@
 {% block title %}Register{% endblock %}
 
 {% block extra_head %}
-  {# Page-specific styles for auth screens #}
   <link href="{% static 'css/auth.css' %}" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
 <div class="center">
-  <div class="card">
-    <div class="tabs">
-      {% with cur=request.resolver_match.url_name %}
-        <a class="tab {% if cur == 'login' %}active{% endif %}" href="{% url 'login' %}">LOGIN</a>
-        <a class="tab {% if cur == 'register' %}active{% endif %}" href="{% url 'register' %}">REGISTER</a>
-      {% endwith %}
+  <div class="auth-card">
+    {% with cur=request.resolver_match.url_name %}
+    <div class="tabs seg" data-active="{{ cur }}">
+      <a class="tab {% if cur == 'login' %}active{% endif %}" data-key="login" href="{% url 'login' %}">LOGIN</a>
+      <a class="tab {% if cur == 'register' %}active{% endif %}" data-key="register" href="{% url 'register' %}">REGISTER</a>
     </div>
+    {% endwith %}
+
+    <div class="auth-title">Create your account</div>
+    <div class="auth-sub">Start clean and keep your day organized.</div>
 
     {% if form.non_field_errors %}
       <div class="non-field-errors">{{ form.non_field_errors }}</div>
@@ -46,9 +48,13 @@
 
       <div class="actions">
         <span class="helper">By creating an account you agree to our terms.</span>
-        <button class="btn" type="submit">Create account</button>
+        <button class="btn primary" type="submit">Create account</button>
       </div>
     </form>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'js/auth.js' %}"></script>
 {% endblock %}

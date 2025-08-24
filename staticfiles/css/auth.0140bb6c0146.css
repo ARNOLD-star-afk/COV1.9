@@ -1,0 +1,169 @@
+/* === Auth v2: glass card + segmented switch (LOGIN <-> REGISTER) === */
+/* Design tokens */
+:root{
+  --bg:#0a1124;
+  --bg-2:#070f1f;
+  --text:#eaf0ff;
+  --muted:#9fb0d9;
+  --ring:rgba(127,91,255,.28);
+  --primary:#6ea2ff;
+  --primary-2:#4b74ff;
+  --ok:#00d1b2;
+  --card-bg:rgba(17,22,45,.72);
+  --card-stroke:rgba(255,255,255,.10);
+  --input-bg:rgba(10,16,36,.85);
+  --input-stroke:rgba(255,255,255,.08);
+  --shadow:0 30px 80px rgba(0,0,0,.55);
+  --rad:20px;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1200px 800px at 15% -10%, #0f1a3a 0%, transparent 60%),
+    radial-gradient(1000px 700px at 85% 0%, #081532 0%, transparent 60%),
+    linear-gradient(#0a1124, #070f1f 60%, #070f1f);
+  background-attachment: fixed,fixed,fixed;
+  overflow-x:hidden;
+}
+body::before{
+  /* ambient blobs */
+  content:""; position:fixed; inset:-10%; z-index:-2; filter:blur(40px); pointer-events:none;
+  background:
+    radial-gradient(500px 380px at 18% 26%, rgba(91,140,255,.16), transparent 60%),
+    radial-gradient(520px 360px at 82% 18%, rgba(127,91,255,.16), transparent 70%),
+    radial-gradient(560px 380px at 48% 92%, rgba(0,209,178,.12), transparent 70%);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+@keyframes drift{0%{transform:translate(0,0)}100%{transform:translate(1.2%, -1.4%)}}
+
+/* Header (reuse base .site-header) */
+.site-header{position:sticky;top:0;z-index:10;backdrop-filter:saturate(140%) blur(8px);
+  background:linear-gradient(180deg, rgba(8,12,35,.55), rgba(8,12,35,0));
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.container{max-width:980px;margin:0 auto;padding:0 22px}
+.header-inner{display:flex;align-items:center;gap:12px;min-height:66px}
+.brand{font-weight:800;color:#dbe4ff;text-decoration:none}
+.nav{display:flex;gap:10px}
+
+/* Center stage */
+.center{min-height:calc(100svh - 80px);display:grid;place-items:center;padding:40px 16px}
+
+/* Card with gradient border */
+.auth-card{
+  width:min(560px, 92vw);
+  position:relative;
+  border-radius:var(--rad);
+  padding:28px 26px 30px;
+  background:var(--card-bg);
+  box-shadow: var(--shadow);
+  backdrop-filter:saturate(140%) blur(10px);
+  isolation:isolate;
+}
+.auth-card::before{
+  /* gradient stroke */
+  content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; z-index:-1;
+  background:linear-gradient(120deg, rgba(127,91,255,.6), rgba(91,140,255,.35), rgba(0,209,178,.35));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.auth-card::after{
+  /* soft inner glow */
+  content:""; position:absolute; inset:12px; border-radius:calc(var(--rad) - 12px);
+  box-shadow: inset 0 0 60px rgba(127,91,255,.12);
+  pointer-events:none;
+}
+
+/* Segmented tabs */
+.tabs.seg{
+  position:relative;
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:0; padding:6px; border-radius:14px;
+  border:1px solid var(--card-stroke);
+  background:rgba(255,255,255,.06);
+  margin-bottom:18px;
+}
+.tabs.seg .tab{
+  position:relative; z-index:1;
+  display:block; text-align:center; user-select:none;
+  padding:12px 14px; border-radius:10px; font-weight:800;
+  letter-spacing:.25px; color:#bcd0ff; text-decoration:none;
+  transition:color .18s ease, transform .08s ease;
+}
+.tabs.seg .tab.active{ color:#fff }
+.tabs.seg .tab:active{ transform:translateY(-1px) }
+.tabs.seg .seg-indicator{
+  position:absolute; top:6px; bottom:6px; left:6px; width:50%;
+  border-radius:10px;
+  background:linear-gradient(180deg, var(--primary), var(--primary-2));
+  box-shadow:
+    0 12px 28px rgba(91,140,255,.40),
+    0 0 0 1px rgba(91,140,255,.35) inset;
+  transform:translateX(0%);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1);
+}
+
+/* Titles */
+.auth-title{margin:6px 2px 18px; font-size:1.25rem; font-weight:800; color:#d7e4ff}
+.auth-sub{margin:-10px 2px 18px; color:var(--muted); font-size:.95rem}
+
+/* Form */
+.form{display:flex;flex-direction:column;gap:14px}
+.field label{display:block;color:#cdd6ff;font-weight:700;font-size:.95rem;margin:2px 4px 8px}
+.input,
+.form input[type="text"], .form input[type="email"], .form input[type="password"]{
+  width:100%; padding:14px 14px; border-radius:12px;
+  border:1px solid var(--input-stroke); background:var(--input-bg);
+  color:#eaf0ff; outline:0; transition:border-color .15s, box-shadow .15s, background .2s;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.input::placeholder{color:#9fb0d9}
+.input:focus, .form input:focus{
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px rgba(127,91,255,.18), 0 12px 30px rgba(91,140,255,.18);
+}
+
+/* Actions */
+.actions{display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:12px}
+.helper{color:var(--muted);font-size:.92rem}
+
+/* Buttons */
+.btn{
+  position:relative; display:inline-flex; align-items:center; justify-content:center; gap:.6rem;
+  height:44px; padding:0 18px; border-radius:999px; cursor:pointer;
+  color:#fff; text-decoration:none; border:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(180deg, rgba(91,140,255,.35), rgba(91,140,255,.18));
+  box-shadow: 0 6px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  transition:.2s transform, .2s box-shadow, .2s opacity;
+}
+.btn.primary{
+  border-color:rgba(91,140,255,.45);
+  background:linear-gradient(180deg, var(--primary), var(--primary-2));
+}
+.btn:hover{ transform:translateY(-1px); box-shadow:
+  0 0 0 1px rgba(127,91,255,.22),
+  0 12px 28px rgba(0,0,0,.5),
+  0 20px 60px rgba(91,140,255,.22);
+}
+.btn:focus-visible{ outline:0; box-shadow:0 0 0 3px rgba(127,91,255,.22) }
+.btn.ghost{ background:transparent }
+
+/* Alerts & errors */
+.errorlist{list-style:none; margin:6px 0 0; padding:0; color:#ff9a9a}
+.non-field-errors{margin:0 0 10px; color:#ffb3b3}
+
+/* Responsive */
+@media (max-width:560px){
+  .auth-card{ padding:22px 18px }
+  .actions{ flex-direction:column; align-items:stretch }
+  .btn{ width:100% }
+}
+@media (prefers-reduced-motion:reduce){
+  .tabs.seg .seg-indicator{ transition:none }
+}
