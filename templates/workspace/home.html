@@ -1,0 +1,249 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Home • To-Do</title>
+
+  <!-- Montserrat everywhere -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Theme first, then page-specific styles -->
+  <link href="{% static 'css/theme.css' %}?v=13" rel="stylesheet">
+  <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
+</head>
+<body class="themed">
+  {% include "workspace/header.html" %}
+
+  <!-- Animated background -->
+  <div class="bg-wave" aria-hidden="true"></div>
+
+  <main class="home">
+    <!-- HERO -->
+    <section class="hero reveal">
+      <div class="hero-intro">
+        <h1>Plan less.<br><span class="accent">Do more.</span></h1>
+        <p class="lede">
+          Lightweight workspace to capture tasks and focus on what matters.
+          Clean, fast, and delightful.
+        </p>
+
+        <!-- Go to boards page (project chooser/creator) -->
+        <a class="btn cta" href="{% url 'boards' %}" id="openBoard">
+          <span class="cta-icon">↗</span>
+          Open My Board
+        </a>
+      </div>
+
+      <!-- Small fake preview for visual interest -->
+      <div class="hero-preview" aria-hidden="true">
+        <div class="lane-chip">Today</div>
+        <div class="task ghost">Review pull requests · High</div>
+        <div class="task ghost">Write unit tests · Medium</div>
+        <div class="task ghost done">Email client · Done</div>
+      </div>
+    </section>
+
+    <!-- VIEWS YOU CAN BUILD -->
+    <section class="section views reveal">
+      <h2>Views you can build</h2>
+      <p class="sub">Pick a layout that matches how your brain works.</p>
+      <div class="grid-cards">
+        <article class="card glow">
+          <div class="icon">🧠</div>
+          <h3>Mind map</h3>
+          <p>Branch ideas, connect nodes, collapse groups.</p>
+        </article>
+        <article class="card glow">
+          <div class="icon">🌳</div>
+          <h3>Tidy tree</h3>
+          <p>Hierarchical tree with drag-to-indent and re-order.</p>
+        </article>
+        <article class="card glow">
+          <div class="icon">🕸️</div>
+          <h3>Graph</h3>
+          <p>Link tasks as a graph and explore relationships.</p>
+        </article>
+        <article class="card glow">
+          <div class="icon">📊</div>
+          <h3>Table</h3>
+          <p>Spreadsheet-like view with filters and sorting.</p>
+        </article>
+        <article class="card glow">
+          <div class="icon">🧱</div>
+          <h3>Columns</h3>
+          <p>Classic kanban with priorities and deadlines.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SMART NOTIFICATIONS -->
+    <section class="section notify reveal">
+      <div class="notify-card">
+        <h2>Smart notifications</h2>
+        <p class="sub">
+          Email updates on deadlines, streaks, and weekly progress — delivered to your inbox.
+        </p>
+        <ul class="bullets">
+          <li>Daily digest: today, overdue, and upcoming.</li>
+          <li>Weekly summary: progress, wins, and next focus.</li>
+          <li>Deadline alerts: never miss what matters.</li>
+        </ul>
+      </div>
+      <div class="email-preview" aria-hidden="true">
+        <div class="email-head">To-Do • Weekly summary</div>
+        <div class="email-line ok">+7 completed</div>
+        <div class="email-line">3 due next week</div>
+        <div class="email-line warn">2 overdue</div>
+      </div>
+    </section>
+
+    <!-- DELIGHTFUL UI & UX -->
+    <section class="section delight reveal">
+      <h2>Delightful UI & UX</h2>
+      <p class="sub">Small touches that make work feel smooth.</p>
+      <div class="grid-3">
+        <article class="card glow">
+          <h3>Keyboard-first</h3>
+          <p>Quick add, jump between sections, and mark done — without leaving the keys.</p>
+        </article>
+        <article class="card glow">
+          <h3>Micro-interactions</h3>
+          <p>Hover highlights, soft shadows, and tactile buttons provide instant feedback.</p>
+        </article>
+        <article class="card glow">
+          <h3>Dark-first design</h3>
+          <p>Comfortable contrast, consistent spacing, and readable typography.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TEMPLATES -->
+    <section class="section templates reveal">
+      <div class="kicker">Start fast</div>
+      <h2>Built-in templates</h2>
+      <p class="sub">Kick off with a ready layout. Tweak fields, priorities, and colors.</p>
+
+      <div class="templates-grid">
+        <article class="template card glow">
+          <header>
+            <span class="pill">Personal</span>
+            <h3>Daily Focus</h3>
+          </header>
+          <ul>
+            <li>Today / Tomorrow lanes</li>
+            <li>Energy tags (Low / High)</li>
+            <li>Pomodoro counters</li>
+          </ul>
+          <a href="{% url 'guest_demo' %}?template=daily" class="btn ghost">Use this</a>
+        </article>
+
+        <article class="template card glow">
+          <header>
+            <span class="pill blue">Team</span>
+            <h3>Kanban Sprint</h3>
+          </header>
+          <ul>
+            <li>Backlog → In-Progress → Review → Done</li>
+            <li>Assignees & estimates</li>
+            <li>Sprint archive</li>
+          </ul>
+          <a href="{% url 'guest_demo' %}?template=sprint" class="btn ghost">Use this</a>
+        </article>
+
+        <article class="template card glow">
+          <header>
+            <span class="pill violet">Study</span>
+            <h3>Uni Planner</h3>
+          </header>
+          <ul>
+            <li>Courses, assignments, deadlines</li>
+            <li>Priority & difficulty</li>
+            <li>Revision schedule</li>
+          </ul>
+          <a href="{% url 'guest_demo' %}?template=study" class="btn ghost">Use this</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="section usecases reveal">
+      <div class="kicker">Flexible by design</div>
+      <h2>Use cases that fit your flow</h2>
+
+      <div class="use-grid">
+        <article class="card glow">
+          <h3>Research hub</h3>
+          <p>Collect sources, tag insights, and turn highlights into tasks.</p>
+          <ul class="ticks">
+            <li>Tags & backlinks</li>
+            <li>Graph exploration</li>
+            <li>Citation notes</li>
+          </ul>
+        </article>
+        <article class="card glow">
+          <h3>Content pipeline</h3>
+          <p>From idea → draft → review → publish with due dates and owners.</p>
+          <ul class="ticks">
+            <li>Status fields</li>
+            <li>Review checklist</li>
+            <li>Publish calendar</li>
+          </ul>
+        </article>
+        <article class="card glow">
+          <h3>Job hunt tracker</h3>
+          <p>Track companies, contacts, interviews, and follow-ups in one place.</p>
+          <ul class="ticks">
+            <li>Company cards</li>
+            <li>Reminder emails</li>
+            <li>Offer comparisons</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq reveal">
+      <div class="kicker">Quick answers</div>
+      <h2>FAQ</h2>
+      <div class="faq-list">
+        <details class="card">
+          <summary>Is there a free plan?</summary>
+          <p>Yes. Personal boards, templates, and email digests are free.</p>
+        </details>
+        <details class="card">
+          <summary>Can I import from Trello or Jira?</summary>
+          <p>CSV imports are supported; Jira/Trello imports via Zapier.</p>
+        </details>
+        <details class="card">
+          <summary>Do you have a mobile app?</summary>
+          <p>A responsive PWA works offline; native apps are in progress.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer kept minimal; animated background still visible -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="brand-col">
+        <a class="brand" href="/">To-Do</a>
+        <p class="muted">Focus tool with clean design and keyboard-first workflow.</p>
+      </div>
+      <nav class="footer-nav">
+        <a href="#">Features</a>
+        <a href="#">Templates</a>
+        <a href="#">Docs</a>
+        <a href="#">Privacy</a>
+      </nav>
+      <div class="footer-cta"></div>
+    </div>
+    <div class="copy muted">© {% now "Y" %} To-Do. All rights reserved.</div>
+  </footer>
+
+  <script src="{% static 'js/home.js' %}?v=64"></script>
+</body>
+</html>

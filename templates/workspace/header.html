@@ -1,0 +1,43 @@
+{% load static %}
+<!-- Authenticated header; include on private pages -->
+<header class="app-header">
+  <div class="header-inner">
+    <!-- Left edge: hamburger -->
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- Center brand -->
+    <a class="brand" href="{% url 'home' %}">To‑Do</a>
+
+    <!-- Right edge: profile -->
+    <div class="profile-wrap">
+      <button class="profile-btn" id="profileBtn" aria-expanded="false">
+        <span class="avatar">👤</span>
+        <span class="uname">{{ request.user.username }}</span>
+        <span class="chev">▾</span>
+      </button>
+      <div class="dropdown" id="profileMenu" role="menu">
+        <a class="drop-item" href="#">Edit profile</a>
+        <a class="drop-item" href="#">Settings</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="drop-item danger" type="submit">Log out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left drawer -->
+  <div class="drawer-back" id="drawerBack"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="title">Menu</div>
+      <button class="drawer-close" id="drawerClose" aria-label="Close">✕</button>
+    </div>
+    <nav class="drawer-nav">
+      <a href="{% url 'boards' %}" class="menu-link">My boards</a>
+      <!-- more items later -->
+    </nav>
+  </aside>
+</header>

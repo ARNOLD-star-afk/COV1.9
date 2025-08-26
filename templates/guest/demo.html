@@ -7,7 +7,7 @@
   <title>Live demo • To‑Do</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
   <link href="{% static 'css/theme.css' %}?v=12" rel="stylesheet">
-  <link href="{% static 'css/demo.css' %}?v=12" rel="stylesheet">
+  <link href="{% static 'css/demo.css' %}?v=13" rel="stylesheet">
 </head>
 <body class="themed bg-grid no-hue">
   <div id="toasts"></div>
@@ -68,7 +68,28 @@
     </div>
   </div>
 
-  <script src="{% static 'js/demo.js' %}?v=12"></script>
+  <!-- Floating Trash button -->
+  <button class="fab" id="trashBtn" aria-label="Trash (deleted tasks)">
+    🗑
+    <span class="badge" id="trashBadge">0</span>
+  </button>
+
+  <!-- Trash modal -->
+  <div class="modal-back" id="trashModal" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
+    <div class="modal trash-modal">
+      <div class="trash-head">
+        <div id="trashTitle">Deleted tasks</div>
+        <button class="icon-x" id="trashClose" aria-label="Close">✕</button>
+      </div>
+      <div class="trash-list" id="trashList"></div>
+      <div class="trash-foot">
+        <button class="btn small" id="trashEmpty">Empty trash</button>
+        <button class="btn small" id="trashClose2">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/demo.js' %}?v=13"></script>
   <script src="{% static 'js/ambient.js' %}?v=1"></script>
 </body>
 </html>

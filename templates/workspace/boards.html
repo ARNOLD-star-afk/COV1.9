@@ -1,0 +1,155 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Boards • To-Do</title>
+
+  <!-- Shared fonts + theme -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <link href="{% static 'css/theme.css' %}?v=14" rel="stylesheet">
+  <link href="{% static 'css/boards.css' %}?v=4" rel="stylesheet">
+  <!-- Reuse header styles so the navbar looks identical to Home -->
+  <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
+
+  <style>
+    /* Keep animated background behind content and navbar on top */
+    body.themed .bg-wave{position:fixed; inset:0; z-index:-1}
+    .app-header{z-index:60}
+
+    /* Centered floating modal (do not stretch to page height) */
+    .modal.modal-center{
+      position:fixed; top:10vh; left:50%; transform:translateX(-50%);
+      right:auto; bottom:auto; width:min(720px,96vw);
+      max-height:min(86vh,820px); overflow:hidden; z-index:51;
+    }
+    .modal.modal-center .modal-body{overflow:auto}
+  </style>
+</head>
+<body class="themed">
+  {% include "workspace/header.html" %}
+
+  <div class="bg-wave" aria-hidden="true"></div>
+
+  <main class="wrap boards">
+    <header class="topbar">
+      <h1>My boards</h1>
+
+      <!-- Search stays in the middle column -->
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.71.71l.27.28v.79L20 21.5 21.5 20l-6-6zM6.5 11a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0z"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Search boards…">
+      </div>
+
+      <!-- Use the id that boards.js listens for to open the modal -->
+      <button id="newBoardBtn" class="btn primary" type="button">＋ New board</button>
+    </header>
+
+    <!-- Quick filters; used by boards.js to filter rendered cards -->
+    <nav class="filters">
+      <button class="chip is-active" data-type="all">All</button>
+      <button class="chip" data-type="columns">🧱 Columns</button>
+      <button class="chip" data-type="table">📊 Table</button>
+      <button class="chip" data-type="mind">🧠 Mind map</button>
+      <button class="chip" data-type="tree">🌳 Tidy tree</button>
+      <button class="chip" data-type="graph">🕸️ Graph</button>
+    </nav>
+
+    <!-- Cards container; boards.js injects items here -->
+    <section id="boardGrid" class="grid" aria-live="polite"></section>
+  </main>
+
+  <!-- Backdrop for modal -->
+  <div id="modalBack" class="modal-back" hidden></div>
+
+  <!-- Creation / edit modal (kept centered and scrollable inside) -->
+  <div id="boardModal" class="modal modal-center" role="dialog" aria-modal="true" hidden>
+    <div class="modal-head">
+      <h3 id="modalTitle">Create board</h3>
+      <button class="x" id="modalClose" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <label class="field">
+        <span>Name</span>
+        <input id="boardName" type="text" maxlength="60" placeholder="e.g., Sprint Q3 or Research hub">
+      </label>
+
+      <label class="field">
+        <span>Description</span>
+        <textarea id="boardDesc" rows="3" maxlength="280" placeholder="Optional short description"></textarea>
+      </label>
+
+      <div class="field">
+        <span>Type</span>
+        <div class="type-grid" id="typeGrid" role="radiogroup" aria-label="Board type">
+          <label class="type-card" data-type="columns">
+            <input type="radio" name="btype" value="columns">
+            <div class="icon">🧱</div><div class="t">Columns</div>
+          </label>
+          <label class="type-card" data-type="table">
+            <input type="radio" name="btype" value="table">
+            <div class="icon">📊</div><div class="t">Table</div>
+          </label>
+          <label class="type-card" data-type="mind">
+            <input type="radio" name="btype" value="mind">
+            <div class="icon">🧠</div><div class="t">Mind map</div>
+          </label>
+          <label class="type-card" data-type="tree">
+            <input type="radio" name="btype" value="tree">
+            <div class="icon">🌳</div><div class="t">Tidy tree</div>
+          </label>
+          <label class="type-card" data-type="graph">
+            <input type="radio" name="btype" value="graph">
+            <div class="icon">🕸️</div><div class="t">Graph</div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn ghost" id="modalCancel" type="button">Cancel</button>
+      <button class="btn cta" id="modalSave" type="button">Create</button>
+    </div>
+  </div>
+
+  <!-- Card template; intentionally without an overlay link (cards are not clickable yet) -->
+  <template id="cardTpl">
+    <article class="card glow" role="article">
+      <div class="card-top">
+        <span class="badge type" title=""></span>
+        <time class="badge date"></time>
+      </div>
+      <div class="card-mid">
+        <div class="placeholder">
+          <span class="dots">…</span>
+          <span class="noimg">No image</span>
+        </div>
+      </div>
+      <div class="card-foot">
+        <span class="pill tasks">0 tasks</span>
+        <div class="title">Untitled</div>
+        <div class="menu">
+          <button class="btn-ghost more" aria-haspopup="menu" aria-label="More">⋯</button>
+          <div class="dropdown" role="menu">
+            <button class="drop-item rename">Rename</button>
+            <button class="drop-item retype">Change type</button>
+            <button class="drop-item danger delete">Delete</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <!-- Enable navbar behaviours (hamburger/profile) -->
+  <script src="{% static 'js/home.js' %}?v=64"></script>
+  <!-- Boards page logic (expects #newBoardBtn etc.) -->
+  <script src="{% static 'js/boards.js' %}?v=5"></script>
+</body>
+</html>

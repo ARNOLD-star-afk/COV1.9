@@ -11,7 +11,7 @@ from .forms import RegisterForm
 def landing(request: HttpRequest) -> HttpResponse:
     """
     Public landing page for guests.
-    If the user is already authenticated, redirect to the app home.
+    If the user is already authenticated, redirect to the authenticated home.
     """
     if request.user.is_authenticated:
         return redirect('home')
@@ -21,11 +21,9 @@ def landing(request: HttpRequest) -> HttpResponse:
 
 def guest_demo(request: HttpRequest) -> HttpResponse:
     """
-    Public interactive demo (no auth). Uses localStorage on the client.
-    Authenticated users may still open it, but you can redirect to 'home'
-    instead if you prefer.
+    Public interactive demo (no authentication required).
+    Uses client-side localStorage; server sends optional seed data.
     """
-    # Example seed data (optional; your JS can ignore it and use localStorage)
     seed = [
         {"id": 1, "text": "Review pull requests", "col": "today", "priority": "High", "done": False},
         {"id": 2, "text": "Refactor auth service", "col": "upcoming", "priority": "Low", "done": False},
@@ -36,24 +34,34 @@ def guest_demo(request: HttpRequest) -> HttpResponse:
     return render(request, 'guest/demo.html', {"seed": seed})
 
 
-# --- Алиас для обратной совместимости (важно для старых маршрутов/импортов) ---
 def demo(request: HttpRequest) -> HttpResponse:
+    """
+    Backward-compatible alias for legacy routes that referenced 'demo'.
+    """
     return guest_demo(request)
-# -----------------------------------------------------------------------------
 
 
 @login_required
 def home(request: HttpRequest) -> HttpResponse:
     """
-    Authenticated application home (after login).
+    Authenticated application home (after successful sign-in).
     """
-    return render(request, 'home.html')
+    return render(request, 'workspace/home.html')
+
+
+@login_required
+def boards(request: HttpRequest) -> HttpResponse:
+    """
+    Authenticated page with the boards grid (project chooser/creator).
+    For now, data is client-side; later we'll wire this to the DB/API.
+    """
+    return render(request, 'workspace/boards.html')
 
 
 @require_http_methods(["GET", "POST"])
 def register(request: HttpRequest) -> HttpResponse:
     """
-    Sign up. We do NOT auto-login on success; redirect to login.
+    User sign-up view. Does not auto-login on success; redirects to login page.
     """
     if request.user.is_authenticated:
         return redirect('home')
@@ -67,8 +75,12 @@ def register(request: HttpRequest) -> HttpResponse:
     return render(request, 'registration/register.html', {'form': form})
 
 
-# ---------- Error pages ----------
+# ---------------- Error handlers ----------------
+
 def error_404(request: HttpRequest, exception) -> HttpResponse:
+    """
+    404 Not Found handler.
+    """
     ctx: Dict[str, Any] = {
         "code": 404,
         "title": "Page not found",
@@ -78,6 +90,9 @@ def error_404(request: HttpRequest, exception) -> HttpResponse:
 
 
 def error_500(request: HttpRequest) -> HttpResponse:
+    """
+    500 Internal Server Error handler.
+    """
     ctx = {
         "code": 500,
         "title": "Something went wrong",
@@ -87,6 +102,9 @@ def error_500(request: HttpRequest) -> HttpResponse:
 
 
 def error_403(request: HttpRequest, exception) -> HttpResponse:
+    """
+    403 Forbidden handler.
+    """
     ctx = {
         "code": 403,
         "title": "Access denied",
@@ -96,6 +114,9 @@ def error_403(request: HttpRequest, exception) -> HttpResponse:
 
 
 def error_400(request: HttpRequest, exception) -> HttpResponse:
+    """
+    400 Bad Request handler.
+    """
     ctx = {
         "code": 400,
         "title": "Bad request",

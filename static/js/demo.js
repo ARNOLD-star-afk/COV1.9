@@ -1,4 +1,4 @@
-// Advanced interactive demo: groups by due date, DnD, custom calendar, toasts, round action icons.
+// Advanced interactive demo + Trash: groups by due date, DnD, custom calendar, toasts.
 document.addEventListener('DOMContentLoaded',()=>{
   // utils
   const $=(s,r=document)=>r.querySelector(s);
@@ -18,9 +18,12 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   // storage
   const KEY='todo-demo-v6';
-  let tasks=[];
+  const KEY_TRASH='todo-demo-trash-v1';
+  let tasks=[], trash=[];
   try{ tasks=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch{ tasks=[]; }
-  const save=()=>localStorage.setItem(KEY, JSON.stringify(tasks));
+  try{ trash=JSON.parse(localStorage.getItem(KEY_TRASH)||'[]'); }catch{ trash=[]; }
+  const save =()=>localStorage.setItem(KEY, JSON.stringify(tasks));
+  const saveTrash =()=>localStorage.setItem(KEY_TRASH, JSON.stringify(trash));
 
   // logic
   function deriveCol(t){
@@ -34,7 +37,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const priMap={h:'High',m:'Medium',l:'Low'};
   const priScore=p=>({h:0,m:1,l:2}[p]??3);
 
-  // render
+  // render board
   function render(){
     const groups={overdue:[],today:[],upcoming:[],done:[]};
     tasks.forEach(t=>groups[deriveCol(t)].push(t));
@@ -73,7 +76,13 @@ document.addEventListener('DOMContentLoaded',()=>{
           if(!act) return;
           if(act==='done'){ t.done=true; save(); render(); toast('Done','ok'); }
           if(act==='undone'){ t.done=false; save(); render(); toast('Reopened','info'); }
-          if(act==='del'){ tasks=tasks.filter(x=>x.id!==t.id); save(); render(); toast('Deleted','err'); }
+          if(act==='del'){
+            // move to trash instead of hard delete
+            trash.unshift({...t, deletedAt: new Date().toISOString()});
+            tasks=tasks.filter(x=>x.id!==t.id);
+            save(); saveTrash(); render(); renderTrashBadge();
+            toast('Moved to Trash','err');
+          }
           if(act==='pri'){ t.pri=t.pri==='h'?'m':t.pri==='m'?'l':'h'; save(); render(); }
         });
         el.addEventListener('dragstart',()=>{ el.classList.add('drag'); });
@@ -84,7 +93,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     });
   }
 
-  // DnD lanes
+  // Drag & drop between lanes
   $$('.lane').forEach(l=>{
     l.addEventListener('dragover',e=>{
       e.preventDefault();
@@ -184,6 +193,78 @@ document.addEventListener('DOMContentLoaded',()=>{
     onSelect: iso=> setCompDue(iso)
   }) );
 
+  // ===== Trash =====
+  const trashBtn   = $('#trashBtn');
+  const trashBadge = $('#trashBadge');
+  const trashModal = $('#trashModal');
+  const trashList  = $('#trashList');
+  const trashClose = $('#trashClose');
+  const trashClose2= $('#trashClose2');
+  const trashEmpty = $('#trashEmpty');
+
+  function renderTrashBadge(){ trashBadge.textContent = String(trash.length); }
+
+  function renderTrashModal(){
+    trashList.innerHTML='';
+    if(trash.length===0){
+      const empty=document.createElement('div');
+      empty.className='muted';
+      empty.style.padding='6px 2px';
+      empty.textContent='Trash is empty';
+      trashList.appendChild(empty);
+      return;
+    }
+    trash.forEach(item=>{
+      const row=document.createElement('div');
+      row.className='trash-item';
+      row.innerHTML=`
+        <div>
+          <div class="task-title" style="font-size:1rem">${escapeHtml(item.text)}</div>
+          <div class="meta">
+            <span class="pill ${item.pri}">${priMap[item.pri]||''}</span>
+            <span class="muted">Due: ${item.due?fmtHuman(item.due):'—'}</span>
+            <span class="muted">Deleted: ${fmtHuman(item.deletedAt.slice(0,10))}</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px">
+          <button class="btn small" data-act="restore">Restore</button>
+          <button class="btn small" data-act="purge">Delete forever</button>
+        </div>
+      `;
+      row.querySelector('[data-act="restore"]').onclick=()=>{
+        // return task to board
+        const idx=trash.findIndex(x=>x.id===item.id);
+        if(idx>-1){ tasks.unshift(trash[idx]); trash.splice(idx,1); save(); saveTrash(); render(); renderTrashBadge(); renderTrashModal(); toast('Restored','ok'); }
+      };
+      row.querySelector('[data-act="purge"]').onclick=()=>{
+        trash = trash.filter(x=>x.id!==item.id);
+        saveTrash(); renderTrashBadge(); renderTrashModal(); toast('Deleted forever','err');
+      };
+      trashList.appendChild(row);
+    });
+  }
+
+  function openTrash(){
+    renderTrashModal();
+    trashModal.style.display='flex';
+  }
+  function closeTrash(){ trashModal.style.display='none'; }
+
+  trashBtn.addEventListener('click', openTrash);
+  trashClose.addEventListener('click', closeTrash);
+  trashClose2.addEventListener('click', closeTrash);
+  trashModal.addEventListener('click', e=>{ if(e.target===trashModal) closeTrash(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && trashModal.style.display==='flex') closeTrash(); });
+
+  trashEmpty.addEventListener('click', ()=>{
+    if(trash.length===0) return;
+    // простая защита от промаха
+    if(confirm('Delete all items in Trash permanently?')){
+      trash = [];
+      saveTrash(); renderTrashBadge(); renderTrashModal(); toast('Trash emptied','err');
+    }
+  });
+
   // Reset (clear board)
   $('#reset').addEventListener('click', ()=>{
     tasks=[]; save(); render(); toast('Board cleared','info');
@@ -191,4 +272,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   // first paint
   render();
+  renderTrashBadge();
 });

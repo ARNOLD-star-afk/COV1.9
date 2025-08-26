@@ -4,11 +4,12 @@ from . import views
 
 urlpatterns = [
     # Guest pages
-    path('', views.landing, name='landing'),                 # root → guest landing
-    path('demo/', views.guest_demo, name='guest_demo'),      # separate demo (явно на guest_demo)
+    path('', views.landing, name='landing'),
+    path('demo/', views.guest_demo, name='guest_demo'),
 
     # App (authenticated)
     path('home/', views.home, name='home'),
+    path('boards/', views.boards, name='boards'),  # <-- добавлен маршрут с именем 'boards'
 
     # Auth
     path('login/',  auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
