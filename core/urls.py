@@ -9,7 +9,11 @@ urlpatterns = [
 
     # App (authenticated)
     path('home/', views.home, name='home'),
-    path('boards/', views.boards, name='boards'),  # <-- добавлен маршрут с именем 'boards'
+    path('boards/', views.boards, name='boards'),
+
+    # NEW: standalone Tidy Tree playground (no DB yet)
+    # reason: allow building/validating the UX before persistence
+    path('boards/tidy/', views.tidy_tree, name='tidy_tree'),
 
     # Auth
     path('login/',  auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),

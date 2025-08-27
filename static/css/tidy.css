@@ -1,0 +1,133 @@
+/* ===== TidyTree (SVG based) v3 =====
+   Adds: description text, thicker links, node action menu (dot -> Add/Edit/Delete)
+*/
+
+/* Header */
+.tidy .bar{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin:8px 0 10px;
+}
+.tidy h1{margin:0; font-weight:800; font-size:1.6rem}
+.tidy .actions{display:flex; gap:8px; flex-wrap:wrap}
+.tidy .actions .split{width:1px; height:30px; background:rgba(255,255,255,.16); margin:0 4px}
+
+/* Toolbar */
+.toolbar{ display:flex; align-items:center; gap:10px; margin:6px 0 14px }
+.search{
+  min-width:240px; max-width:420px; width:100%;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+  border-radius:10px; padding:8px 10px; color:var(--text); outline:none;
+}
+.search:focus{ background:rgba(255,255,255,.10) }
+.muted{ color:#9fb0d9; font-size:.9rem }
+
+/* Stage */
+.stage{
+  position:relative;
+  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:16px;
+  height: calc(100vh - 220px);
+  min-height: 420px;
+  overflow: hidden;
+  box-shadow:0 15px 30px rgba(0,0,0,.35);
+}
+#svg{ width:100%; height:100%; display:block }
+
+/* Links (edges) — thicker & clearer */
+.link{
+  fill:none;
+  stroke: rgba(255,255,255,.30);
+  stroke-width:2.6px; /* was 1.5 */
+}
+
+/* Node */
+.node { cursor:default }
+.node rect{
+  fill: rgba(255,255,255,.06);
+  stroke: rgba(255,255,255,.14);
+  stroke-width:1px;
+  rx:12; ry:12;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.35));
+}
+.node:hover rect{ fill: rgba(255,255,255,.10) }
+
+/* Checkbox circle */
+.node .dot{
+  fill: none;
+  stroke: rgba(255,255,255,.25);
+  stroke-width:2px;
+}
+
+/* Title & description */
+.node .title{
+  fill: var(--text);
+  font-weight:800;
+  font-size:14px;
+}
+.node .desc{
+  fill:#b9c6ea;
+  font-size:12px;
+  opacity:.9;
+}
+.node.done .title,
+.node.done .desc{ opacity:.55; text-decoration: line-through }
+
+/* Mini buttons (inside node top-right) */
+.btnpill{
+  font-size:12px; padding:2px 8px; border-radius:999px;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14);
+  color:var(--text);
+}
+.btnpill:hover{ background:rgba(255,255,255,.14) }
+
+/* Toggle caret */
+.caret{
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:12px; opacity:.9;
+}
+
+/* Action Dot under node */
+.menu-dot{
+  fill:rgba(255,255,255,.10);
+  stroke:rgba(255,255,255,.25);
+  stroke-width:1.5px;
+  cursor:pointer;
+}
+.menu-dot:hover{ fill:rgba(255,255,255,.16) }
+
+/* Radial/Popover menu */
+.menu-fo{
+  pointer-events:auto;
+}
+.menu{
+  display:flex; gap:8px; padding:6px 8px; border-radius:999px;
+  background:rgba(11,18,34,.9); border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 10px 24px rgba(0,0,0,.45);
+}
+.menu button{
+  font-size:12px; padding:6px 10px; border-radius:999px;
+  color:var(--text); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); cursor:pointer;
+}
+.menu button:hover{ background:rgba(255,255,255,.15) }
+.menu .danger{ color:#ffd1dd }
+
+/* Floating editor */
+.editor{
+  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(620px, 92vw); background:#0b1222; border:1px solid rgba(255,255,255,.18);
+  border-radius:16px; padding:14px; box-shadow:0 20px 60px rgba(0,0,0,.5); z-index:200;
+}
+.editor[hidden]{ display:none }
+#editorInput, #editorDesc{
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.06); color:var(--text); outline:none;
+}
+#editorDesc{ margin-top:8px; min-height:84px; resize:vertical }
+.editor-actions{ display:flex; gap:8px; justify-content:flex-end; margin-top:10px }
+
+/* Responsive */
+@media (max-width:720px){
+  .tidy .actions{ gap:6px }
+  .stage{ height: calc(100vh - 260px) }
+}

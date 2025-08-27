@@ -1,9 +1,9 @@
 // Boards page: localStorage state + UI
 document.addEventListener('DOMContentLoaded', () => {
-  // DOM nodes
-  const grid       = document.getElementById('boardGrid');
-  const searchInput= document.getElementById('searchInput');
-  const newBtn     = document.getElementById('newBoardBtn');
+  // ------- DOM nodes -------
+  const grid        = document.getElementById('boardGrid');
+  const searchInput = document.getElementById('searchInput');
+  const newBtn      = document.getElementById('newBoardBtn');
 
   const modal  = document.getElementById('boardModal');
   const back   = document.getElementById('modalBack');
@@ -12,14 +12,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const save   = document.getElementById('modalSave');
   const title  = document.getElementById('modalTitle');
 
-  const nameI = document.getElementById('boardName');
-  const descI = document.getElementById('boardDesc'); // description was added in HTML
+  const nameI    = document.getElementById('boardName');
+  const descI    = document.getElementById('boardDesc');
   const typeGrid = document.getElementById('typeGrid');
 
-  const tpl   = document.getElementById('cardTpl');
+  const tpl     = document.getElementById('cardTpl');
   const chipBar = document.querySelector('.filters');
 
-  // Icons/colors for badges
+  // Routes provided by Django in boards.html (used to build overlay link).
+  // If a route is '#', clicks will be prevented.
+  const ROUTES = (window.ROUTES || {});
+
+  // ------- type meta -------
   const TYPE_INFO = {
     mind:    {icon:'🧠', label:'Mind map',  color:'linear-gradient(135deg, rgba(127,91,255,.2), rgba(127,91,255,.05))'},
     tree:    {icon:'🌳', label:'Tidy tree', color:'linear-gradient(135deg, rgba(77,201,152,.2), rgba(77,201,152,.05))'},
@@ -28,8 +32,8 @@ document.addEventListener('DOMContentLoaded', () => {
     columns: {icon:'🧱', label:'Columns',   color:'linear-gradient(135deg, rgba(255,91,126,.2), rgba(255,91,126,.05))'}
   };
 
-  // ---- State in localStorage (no demo seed) ----
-  let boards = load() || [];        // start empty
+  // ------- State (localStorage) -------
+  let boards = load() || [];      // start empty — user creates boards manually
   let editingId = null;
   let filterType = 'all';
 
@@ -41,10 +45,26 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('todo.boards', JSON.stringify(boards));
   }
 
-  // ---- Render grid ----
+  // ------- Helpers -------
+  // Map board type -> page URL. We pass board id as query for future use.
+  function hrefForBoard(type, id){
+    const map = {
+      tree: ROUTES.tree || ROUTES.tidy || '#',
+      columns: ROUTES.columns || '#',
+      table: ROUTES.table || '#',
+      mind: ROUTES.mind || '#',
+      graph: ROUTES.graph || '#'
+    };
+    const base = map[type] || '#';
+    if (base === '#' || !base) return '#';
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}board=${encodeURIComponent(id)}`;
+  }
+
+  // ------- Render grid -------
   function render(){
     grid.innerHTML = '';
-    const term = (searchInput.value || '').toLowerCase();
+    const term = (searchInput?.value || '').toLowerCase();
 
     boards
       .filter(b => (filterType === 'all' || b.type === filterType))
@@ -69,8 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
     typeBadge.textContent = `${TYPE_INFO[b.type].icon} ${TYPE_INFO[b.type].label}`;
     typeBadge.title = TYPE_INFO[b.type].label;
 
-    const date = node.querySelector('.badge.date');
-    date.textContent = b.created;
+    node.querySelector('.badge.date').textContent = b.created;
 
     // mid background hint per type
     node.querySelector('.card-mid').style.background = TYPE_INFO[b.type].color;
@@ -79,14 +98,16 @@ document.addEventListener('DOMContentLoaded', () => {
     node.querySelector('.pill.tasks').textContent = `${b.tasks ?? 0} tasks`;
     node.querySelector('.title').textContent = b.name;
 
-    // menu
+    // menu (stop propagation so overlay link doesn't capture the click)
     const menuBtn = node.querySelector('.more');
     const dd = node.querySelector('.dropdown');
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
-      document.addEventListener('click', () => dd.style.display = 'none', { once:true });
+      const closeOnce = () => { dd.style.display = 'none'; document.removeEventListener('click', closeOnce); };
+      document.addEventListener('click', closeOnce);
     });
+    dd.addEventListener('click', e => e.stopPropagation());
 
     node.querySelector('.drop-item.rename').addEventListener('click', () => {
       openModal('rename', b);
@@ -99,11 +120,20 @@ document.addEventListener('DOMContentLoaded', () => {
       saveState(); render();
     });
 
-    // no link overlay on purpose (cards are not clickable yet)
+    // overlay link: whole card is clickable; if route is '#', cancel navigation
+    const link = node.querySelector('.open-link');
+    if (link) {
+      const href = hrefForBoard(b.type, b.id);
+      link.href = href;
+      if (href === '#') {
+        link.addEventListener('click', e => e.preventDefault()); // no route yet
+      }
+    }
+
     return node;
   }
 
-  // ---- Modal helpers ----
+  // ------- Modal helpers -------
   function selectedType(){
     const r = [...typeGrid.querySelectorAll('input[name="btype"]')].find(i => i.checked);
     return r ? r.value : 'columns';
@@ -120,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function openModal(mode, board){
     back.hidden = false;
     modal.hidden = false;
-    document.body.style.overflow = 'hidden'; // prevent page scroll
+    document.body.style.overflow = 'hidden'; // lock scroll
 
     // reset selection
     typeGrid.querySelectorAll('.type-card').forEach(el => {
@@ -158,13 +188,24 @@ document.addEventListener('DOMContentLoaded', () => {
     card.addEventListener('click', () => selectType(card.dataset.type));
   });
 
-  // ---- Events ----
+  // ------- Events -------
   newBtn?.addEventListener('click', () => openModal('create'));
   closeX.addEventListener('click', closeModal);
   cancel.addEventListener('click', closeModal);
   back.addEventListener('click', closeModal);
 
-  save.addEventListener('click', () => {
+  // Save on click
+  save.addEventListener('click', saveOrUpdate);
+  // Save on Enter in the name field (common quick action)
+  nameI.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); saveOrUpdate(); }
+  });
+  // Close on Esc for convenience
+  document.addEventListener('keydown', (e) => {
+    if(!modal.hidden && e.key === 'Escape'){ closeModal(); }
+  });
+
+  function saveOrUpdate(){
     const name = (nameI.value || '').trim() || 'Untitled';
     const desc = (descI.value || '').trim();
     const type = selectedType();
@@ -187,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
     saveState(); render(); closeModal();
-  });
+  }
 
   chipBar?.addEventListener('click', (e) => {
     const btn = e.target.closest('.chip'); if(!btn) return;

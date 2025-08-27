@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tidy tree • To-Do</title>
+
+  <!-- Shared brand/theme -->
+  <link href="{% static 'css/theme.css' %}?v=14" rel="stylesheet">
+  <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
+  <link href="{% static 'css/tidy.css' %}?v=2" rel="stylesheet">
+</head>
+
+<body class="themed">
+  {% include "workspace/header.html" %}
+
+  <div class="bg-wave" aria-hidden="true"></div>
+
+  <main class="wrap tidy">
+    <header class="bar">
+      <h1>Tidy tree</h1>
+
+      <!-- Primary actions -->
+      <div class="actions">
+        <button id="addRoot" class="btn primary">＋ Root task</button>
+        <button id="expandAll" class="btn ghost">Expand all</button>
+        <button id="collapseAll" class="btn ghost">Collapse all</button>
+
+        <div class="split"></div>
+
+        <button id="exportBtn" class="btn ghost">Export JSON</button>
+        <label class="btn ghost">
+          Import JSON
+          <input id="importInput" type="file" accept="application/json" hidden>
+        </label>
+
+        <button id="clearAll" class="btn ghost danger">Clear</button>
+      </div>
+    </header>
+
+    <!-- Toolbar: search & stats -->
+    <section class="toolbar">
+      <input id="search" class="search" placeholder="Filter by title… (press Esc to clear)">
+      <span id="stats" class="muted"></span>
+    </section>
+
+    <!-- SVG stage (auto-resizes) -->
+    <div id="stage" class="stage" role="tree" aria-label="Task tree">
+      <svg id="svg" tabindex="0" aria-label="Tidy Tree canvas"></svg>
+    </div>
+
+    <!-- Floating inline editor (for better UX on mobile) -->
+    <div id="editor" class="editor" hidden>
+      <input id="editorInput" />
+      <div class="editor-actions">
+        <button id="editorSave" class="btn primary">Save</button>
+        <button id="editorCancel" class="btn ghost">Cancel</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- D3 for tidy-layout & transitions -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+  <!-- Seed from server (can be empty). Kept in data attr to avoid inline JSON pitfalls -->
+  <script id="seed-data"
+          type="application/json">{{ seed_json|default:"" }}</script>
+
+  <script src="{% static 'js/tidy.js' %}?v=2"></script>
+</body>
+</html>

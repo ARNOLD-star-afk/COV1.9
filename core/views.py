@@ -1,3 +1,5 @@
+# views.py
+import json
 from typing import Any, Dict
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
@@ -11,18 +13,17 @@ from .forms import RegisterForm
 def landing(request: HttpRequest) -> HttpResponse:
     """
     Public landing page for guests.
-    If the user is already authenticated, redirect to the authenticated home.
+    Reason: keep unauthenticated users on marketing page; redirect signed-in to app.
     """
     if request.user.is_authenticated:
         return redirect('home')
-    # Template path: templates/guest/landing.html
     return render(request, 'guest/landing.html')
 
 
 def guest_demo(request: HttpRequest) -> HttpResponse:
     """
-    Public interactive demo (no authentication required).
-    Uses client-side localStorage; server sends optional seed data.
+    Public interactive demo (no authentication).
+    Reason: showcase UI quickly; client uses localStorage, server only seeds data.
     """
     seed = [
         {"id": 1, "text": "Review pull requests", "col": "today", "priority": "High", "done": False},
@@ -30,38 +31,65 @@ def guest_demo(request: HttpRequest) -> HttpResponse:
         {"id": 3, "text": "Prepare demo slides", "col": "upcoming", "priority": "Medium", "done": False},
         {"id": 4, "text": "Fix logout 405", "col": "done", "priority": "Done", "done": True},
     ]
-    # Template path: templates/guest/demo.html
     return render(request, 'guest/demo.html', {"seed": seed})
 
 
 def demo(request: HttpRequest) -> HttpResponse:
-    """
-    Backward-compatible alias for legacy routes that referenced 'demo'.
-    """
+    """Backward-compatible alias for legacy routes that referenced 'demo'."""
     return guest_demo(request)
 
 
 @login_required
 def home(request: HttpRequest) -> HttpResponse:
-    """
-    Authenticated application home (after successful sign-in).
-    """
+    """Authenticated application home (after successful sign-in)."""
     return render(request, 'workspace/home.html')
 
 
 @login_required
 def boards(request: HttpRequest) -> HttpResponse:
     """
-    Authenticated page with the boards grid (project chooser/creator).
-    For now, data is client-side; later we'll wire this to the DB/API.
+    Boards grid (project chooser/creator).
+    Reason: currently client-side only; DB wiring will be added later.
     """
     return render(request, 'workspace/boards.html')
+
+
+@login_required
+def tidy_tree(request: HttpRequest) -> HttpResponse:
+    """
+    Tidy Tree view (hierarchical to-do) — **new v2**.
+    - Server optionally provides a small JSON seed for first render.
+    - Client handles all interactions + persistence via localStorage.
+    - Later we can switch to a REST endpoint without touching the UI.
+    """
+    # Example seed can be toggled with ?demo=1 to showcase a deeper tree.
+    seed = None
+    if request.GET.get("demo") == "1":
+        seed = {
+            "id": "root-1",
+            "title": "Project Alpha",
+            "done": False,
+            "collapsed": False,
+            "children": [
+                {"id": "a1", "title": "Planning", "done": False, "collapsed": False, "children": [
+                    {"id": "a1-1", "title": "Stakeholder map", "done": False, "collapsed": False, "children": []},
+                    {"id": "a1-2", "title": "Risks & mitigations", "done": False, "collapsed": False, "children": []}
+                ]},
+                {"id": "a2", "title": "Delivery", "done": False, "collapsed": False, "children": [
+                    {"id": "a2-1", "title": "API layer", "done": False, "collapsed": False, "children": []},
+                    {"id": "a2-2", "title": "UI polish", "done": False, "collapsed": False, "children": []}
+                ]}
+            ]
+        }
+
+    ctx = {"seed_json": json.dumps(seed) if seed else ""}
+    return render(request, 'workspace/tidy_tree.html', ctx)
 
 
 @require_http_methods(["GET", "POST"])
 def register(request: HttpRequest) -> HttpResponse:
     """
-    User sign-up view. Does not auto-login on success; redirects to login page.
+    User sign-up view. Reason: create account; do not auto-login; redirect to login.
     """
     if request.user.is_authenticated:
         return redirect('home')
@@ -78,9 +106,7 @@ def register(request: HttpRequest) -> HttpResponse:
 # ---------------- Error handlers ----------------
 
 def error_404(request: HttpRequest, exception) -> HttpResponse:
-    """
-    404 Not Found handler.
-    """
+    """404 Not Found handler."""
     ctx: Dict[str, Any] = {
         "code": 404,
         "title": "Page not found",
@@ -90,9 +116,7 @@ def error_404(request: HttpRequest, exception) -> HttpResponse:
 
 
 def error_500(request: HttpRequest) -> HttpResponse:
-    """
-    500 Internal Server Error handler.
-    """
+    """500 Internal Server Error handler."""
     ctx = {
         "code": 500,
         "title": "Something went wrong",
@@ -102,9 +126,7 @@ def error_500(request: HttpRequest) -> HttpResponse:
 
 
 def error_403(request: HttpRequest, exception) -> HttpResponse:
-    """
-    403 Forbidden handler.
-    """
+    """403 Forbidden handler."""
     ctx = {
         "code": 403,
         "title": "Access denied",
@@ -114,9 +136,7 @@ def error_403(request: HttpRequest, exception) -> HttpResponse:
 
 
 def error_400(request: HttpRequest, exception) -> HttpResponse:
-    """
-    400 Bad Request handler.
-    """
+    """400 Bad Request handler."""
     ctx = {
         "code": 400,
         "title": "Bad request",
