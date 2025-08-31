@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mind map • To-Do</title>
+
+  <link href="{% static 'css/theme.css' %}?v=14" rel="stylesheet">
+  <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
+  <link href="{% static 'css/mindmap.css' %}?v=21" rel="stylesheet">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script defer src="{% static 'js/mindmap.js' %}?v=44"></script>
+
+  <script>
+    window.MINDMAP_BOOT = {
+      boardId: "{{ board_id }}",
+      apiTreeUrl: "{% url 'api_board_tree' board_id=board_id %}",
+      apiSavePosUrl: "{% url 'api_save_node_pos' %}",
+      theme: "dark"
+    };
+  </script>
+</head>
+<body class="themed">
+  {% include "workspace/header.html" %}
+  <div class="bg-wave" aria-hidden="true"></div>
+
+  <main class="wrap mind">
+    <header class="bar">
+      <h1>Mind map</h1>
+      <div class="actions">
+        <button id="addRootBtn" class="btn primary">＋ Add topic</button>
+        <a class="btn ghost" href="{% url 'boards' %}">My boards</a>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Tools">
+      <input id="search" class="search" placeholder="Filter by title… (Esc to clear)" aria-label="Search topics">
+      <span id="stats" class="muted" aria-live="polite"></span>
+    </section>
+
+    <div id="stage" class="stage" aria-label="Mind map canvas">
+      <div id="emptyState" class="empty">
+        <div class="panel">
+          <h3>Create your first topic</h3>
+          <p>Add a root topic, then branch with children.</p>
+          <button id="emptyCreate" class="btn primary">＋ Add topic</button>
+        </div>
+      </div>
+      <svg id="svg" tabindex="0"></svg>
+    </div>
+
+    <div id="editor" class="editor" hidden></div>
+  </main>
+
+  <div id="dateModal" class="modal-back" role="dialog" aria-modal="true" aria-hidden="true" style="display:none">
+    <div class="modal" role="document">
+      <div class="cal-head">
+        <button id="prevM" class="btn small">←</button>
+        <div id="calTitle" aria-live="polite"></div>
+        <button id="nextM" class="btn small">→</button>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+      <div class="cal-foot">
+        <button id="cancelBtn" class="btn ghost small">Cancel</button>
+        <button id="okBtn" class="btn primary small">Set</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

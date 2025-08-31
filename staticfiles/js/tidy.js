@@ -1,359 +1,353 @@
-/* TidyTree v3 (SVG + D3)
-   What's new:
-   - Node description field (desc)
-   - Action dot below each node opens Add / Edit / Delete menu
-   - Thicker links, clearer UI labels
-*/
-
 document.addEventListener('DOMContentLoaded', () => {
-  // ---------- Constants & state ----------
-  const STORE_KEY = 'todo.tidyTree.v3';
-  const svg = d3.select('#svg');
+  const svg   = d3.select('#svg');
   const stage = document.getElementById('stage');
-  const g = svg.append('g');
-  const linkLayer = g.append('g');
-  const nodeLayer = g.append('g');
 
-  // Node layout sizes
-  const NODE = { w: 260, h: 64, vgap: 22, hgap: 44, pad: 12 };
+  // Сцена
+  const worldG = svg.append('g');
+  const rootsG = worldG.append('g');
 
-  // Data shape: { id, title, desc, done, collapsed, children[] }
-  let data = load() || seedFromServer() || seed();
-  let query = '';
+  const btnCreate   = document.getElementById('createTree');
+  const emptyCreate = document.getElementById('emptyCreate');
+  const searchEl    = document.getElementById('search');
+  const layoutForm  = document.getElementById('layoutForm');
 
-  // ---------- Persistence ----------
-  function load() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; }
-  }
-  function save() {
-    localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    updateStats();
-  }
+  // Calendar / Editor
+  const modal   = document.getElementById('dateModal');
+  const calGrid = document.getElementById('calGrid');
+  const calTitle= document.getElementById('calTitle');
+  const prevM   = document.getElementById('prevM');
+  const nextM   = document.getElementById('nextM');
+  const okBtn   = document.getElementById('okBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
 
-  // ---------- Seed ----------
-  const uid = () => (Date.now().toString(36) + Math.random().toString(36).slice(2,7));
-  function seed() {
-    const id = uid();
-    return {
-      id, title:'Main task', desc:'Double-click to edit. Click the dot below for actions.',
-      done:false, collapsed:false,
-      children:[
-        { id:uid(), title:'Sub task A', desc:'Example note', done:false, collapsed:false, children:[] },
-        { id:uid(), title:'Sub task B', desc:'Another note', done:false, collapsed:false, children:[] }
-      ]
-    };
-  }
-  function seedFromServer() {
-    try {
-      const el = document.getElementById('seed-data');
-      if (!el || !el.textContent.trim()) return null;
-      // Ensure desc for old seeds
-      const parsed = JSON.parse(el.textContent);
-      ensureDesc(parsed);
-      return parsed;
-    } catch { return null; }
-  }
-  function ensureDesc(node) {
-    if (node.desc == null) node.desc = '';
-    for (const ch of node.children || []) ensureDesc(ch);
-  }
+  // ==== spacing (чуть больше по горизонтали и вертикали)
+  const NODE = { w: 280, h: 90, vgap: 56, hgap: 140, pad: 14 };
+  const DUR  = 260;
 
-  // ---------- Utils ----------
-  function findWithParent(node, id, parent=null) {
-    if (!node) return null;
-    if (node.id === id) return { node, parent };
-    for (const ch of node.children || []) {
-      const r = findWithParent(ch, id, node);
-      if (r) return r;
-    }
-    return null;
-  }
-  function walk(node, fn) { fn(node); for (const c of node.children||[]) walk(c, fn); }
-  function wrapperRoot() {
-    if (Array.isArray(data.__forest)) {
-      return { id:'_wrapper_', title:'_wrapper_', desc:'', done:false, collapsed:false, children:data.__forest };
-    }
-    return data;
-  }
-  const short = (s, n) => (s && s.length>n ? s.slice(0,n-1)+'…' : (s||''));
+  // ===== storage
+  const url = new URL(window.location.href);
+  const BOARD_ID = url.searchParams.get('board') || 'default';
+  const PRIMARY_KEY = `todo.tidyTree.v18::${BOARD_ID}`; // v++
+  const ALT_KEYS = [
+    `todo.tidyTree.v17::${BOARD_ID}`,
+    `todo.tidyTree.v16::${BOARD_ID}`,
+    `todo.tidyTree.${BOARD_ID}`
+  ];
 
-  // ---------- Mutations ----------
-  function addRoot() {
-    const n = { id:uid(), title:'New root task', desc:'', done:false, collapsed:false, children:[] };
-    if (!Array.isArray(data.__forest)) data.__forest = [data];
-    data.__forest.push(n);
-    save(); render(true);
-  }
-  function addChild(id) {
-    const { node } = findWithParent(wrapperRoot(), id);
-    node.children.push({ id:uid(), title:'New task', desc:'', done:false, collapsed:false, children:[] });
-    node.collapsed = false;
-    save(); render(true);
-  }
-  function removeNode(id) {
-    const f = findWithParent(wrapperRoot(), id);
-    if (!f) return;
-    if (!f.parent) {
-      if (Array.isArray(data.__forest)) {
-        data.__forest = data.__forest.filter(n => n.id !== id);
-        if (data.__forest.length === 1) { data = data.__forest[0]; delete data.__forest; }
-      } else {
-        data = seed();
-      }
-    } else {
-      f.parent.children = f.parent.children.filter(n => n.id !== id);
-    }
-    save(); render(true);
-  }
-  function toggleDone(id) {
-    const { node } = findWithParent(wrapperRoot(), id);
-    node.done = !node.done;
-    save(); render(false);
-  }
-  function toggleCollapse(id) {
-    const { node } = findWithParent(wrapperRoot(), id);
-    node.collapsed = !node.collapsed;
-    save(); render(true);
-  }
-  function rename(id, title, desc) {
-    const { node } = findWithParent(wrapperRoot(), id);
-    if (title != null) node.title = (title.trim() || 'Untitled');
-    if (desc != null) node.desc = desc.trim();
-    save(); render(false);
-  }
-  function expandAll(){ walk(wrapperRoot(), n => n.collapsed=false); save(); render(true); }
-  function collapseAll(){ walk(wrapperRoot(), n => { if(n.children.length) n.collapsed=true; }); save(); render(true); }
-  function clearAll(){ if(!confirm('Clear the whole tree?')) return; data=seed(); save(); render(true); }
-  function exportJSON(){
-    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    Object.assign(document.createElement('a'),{href:url,download:'tidy-tree.json'}).click();
-    URL.revokeObjectURL(url);
-  }
-  function importJSON(file){
-    const r = new FileReader();
-    r.onload = e => {
-      try{
-        const obj = JSON.parse(String(e.target.result));
-        ensureDesc(obj); data = obj; save(); render(true);
-      }catch{ alert('Invalid JSON file'); }
-    };
-    r.readAsText(file);
+  const uid   = () => (Date.now().toString(36)+Math.random().toString(36).slice(2,7));
+  const short = (s,n) => (s && s.length>n ? s.slice(0,n-1)+'…' : (s||''));
+  const todayISO = () => { const d=new Date(); d.setHours(0,0,0,0); return d.toISOString().slice(0,10); };
+  function stateOf(n){ if(n.done) return 'done'; if(n.due){ const d=new Date(n.due); d.setHours(0,0,0,0); if(d < new Date(todayISO())) return 'overdue'; } return 'pending'; }
+
+  function initNode(n,isRoot=false){
+    n.id = n.id || uid();
+    n.title = n.title || '';
+    n.desc  = n.desc || n.description || '';
+    n.due   = n.due  || n.deadline || '';
+    n.done  = !!n.done;
+    n.collapsed = !!n.collapsed;
+    n.children = Array.isArray(n.children) ? n.children : [];
+    if(isRoot){ n.tx = Number.isFinite(n.tx) ? n.tx : 0; n.ty = Number.isFinite(n.ty) ? n.ty : 0; }
+    n._match = true;
+    n.children.forEach(c=>initNode(c,false));
   }
 
-  // ---------- Search ----------
-  let queryTerm = '';
-  function applyFilter(){
-    const term = (queryTerm||'').toLowerCase().trim();
-    if(!term){ walk(wrapperRoot(), n=> n._match=true); return; }
-    function mark(node) {
-      const self = (node.title.toLowerCase().includes(term) || (node.desc||'').toLowerCase().includes(term));
-      let child=false; for (const c of node.children) child = mark(c)||child;
-      node._match = self || child; return node._match;
-    }
-    mark(wrapperRoot());
+  function loadRaw(key){
+    try{
+      const raw = localStorage.getItem(key); if(!raw) return null;
+      const o = JSON.parse(raw); if(!o || !Array.isArray(o.forest)) return null;
+      o.layout = o.layout || 'tree';
+      o.forest.forEach(r=>initNode(r,true));
+      return o;
+    }catch{ return null; }
   }
+  function loadSeed(){
+    try{
+      const tag=document.getElementById('seed-data'), raw=tag?.textContent?.trim();
+      if(!raw) return null;
+      const seed=JSON.parse(raw);
+      if(Array.isArray(seed)){ seed.forEach(r=>initNode(r,true)); return {forest:seed, layout:'tree'}; }
+      if(seed && Array.isArray(seed.forest)){ seed.forest.forEach(r=>initNode(r,true)); seed.layout=seed.layout||'tree'; return seed; }
+      return null;
+    }catch{ return null; }
+  }
+  function load(){
+    let o=loadRaw(PRIMARY_KEY); if(o) return o;
+    for(const k of ALT_KEYS){ o=loadRaw(k); if(o){ localStorage.setItem(PRIMARY_KEY, JSON.stringify(o)); return o; } }
+    o=loadSeed(); if(o){ localStorage.setItem(PRIMARY_KEY, JSON.stringify(o)); return o; }
+    return {forest:[], layout:'tree'};
+  }
+  let store = load();
+  function save(){ localStorage.setItem(PRIMARY_KEY, JSON.stringify(store)); updateStats(); }
 
-  // ---------- Editor popup (title + desc) ----------
+  // ===== Zoom/панорама
+  const zoom = d3.zoom().scaleExtent([0.6,2.6]).on('zoom', ev => worldG.attr('transform', ev.transform));
+  svg.call(zoom);
+
+  // Плавное панорамирование по пустому фону (без выделения текста)
+  svg.on('mousedown', (ev) => {
+    if (ev.target.tagName === 'svg') ev.preventDefault();
+  });
+
+  // ===== Editor
   const editor = document.getElementById('editor');
   editor.innerHTML = `
-    <input id="editorInput" placeholder="Title">
-    <textarea id="editorDesc" placeholder="Description (optional)"></textarea>
+    <label for="editorInput">Title</label>
+    <input id="editorInput" placeholder="e.g., Prepare quarterly report">
+    <label for="editorDesc">Description</label>
+    <textarea id="editorDesc" placeholder="Optional details…"></textarea>
+    <label for="editorDue">Deadline</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="editorDue" placeholder="yyyy-mm-dd" readonly>
+      <button id="openCal" class="btn small">📅</button>
+      <button id="clearDue" class="btn ghost small">Clear</button>
+    </div>
     <div class="editor-actions">
-      <button id="editorSave" class="btn primary" title="Save (Enter)">Save</button>
+      <button id="editorSave" class="btn primary">Save</button>
       <button id="editorCancel" class="btn ghost">Cancel</button>
     </div>`;
   const editorTitle = editor.querySelector('#editorInput');
   const editorDesc  = editor.querySelector('#editorDesc');
-  let editTargetId = null;
-  function openEditor(id, initialTitle, initialDesc){
-    editTargetId = id; editor.hidden=false;
-    editorTitle.value = initialTitle||''; editorDesc.value = initialDesc||'';
-    editorTitle.focus(); editorTitle.select();
+  const editorDue   = editor.querySelector('#editorDue');
+  editor.querySelector('#openCal').addEventListener('click',()=>openPicker({ initial: editorDue.value || todayISO(), onSelect: iso => editorDue.value=iso }));
+  editor.querySelector('#clearDue').addEventListener('click',()=> editorDue.value='');
+  let editingId=null, cancelRemovesId=null;
+  function openEditor(id,node){
+    editingId=id;
+    cancelRemovesId = (node && !node.title && !node.desc && !node.children?.length) ? id : null;
+    editor.hidden=false;
+    editorTitle.value=node?.title||'';
+    editorDesc.value =node?.desc ||'';
+    editorDue.value  =node?.due  ||'';
+    setTimeout(()=>editorTitle.focus(),0);
   }
-  function closeEditor(){ editor.hidden=true; editTargetId=null; }
-  editor.querySelector('#editorSave').onclick = () => {
-    if (editTargetId) rename(editTargetId, editorTitle.value, editorDesc.value);
-    closeEditor();
-  };
-  editor.querySelector('#editorCancel').onclick = closeEditor;
-  editor.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeEditor();
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { editor.querySelector('#editorSave').click(); }
-  });
+  function closeEditor(){ editor.hidden=true; editingId=null; cancelRemovesId=null; }
+  editor.querySelector('#editorSave').onclick = ()=>{ if(!editingId) return; rename(editingId, editorTitle.value, editorDesc.value, editorDue.value); closeEditor(); };
+  editor.querySelector('#editorCancel').onclick= ()=>{ if(cancelRemovesId) removeNode(cancelRemovesId); closeEditor(); };
+  editor.addEventListener('keydown',e=>{ if(e.key==='Escape') editor.querySelector('#editorCancel').click(); if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) editor.querySelector('#editorSave').click(); });
 
-  // ---------- Zoom/pan ----------
-  const zoom = d3.zoom().scaleExtent([0.4, 2.2]).on('zoom', (ev)=> g.attr('transform', ev.transform));
-  svg.call(zoom);
-  function centerInitial(){
-    const rect = stage.getBoundingClientRect();
-    svg.call(zoom.transform, d3.zoomIdentity.translate(rect.width*0.08, 40).scale(0.9));
+  // ===== Calendar
+  let selISO=null, viewY=0, viewM=0, pickCb=null;
+  const wd=['Mo','Tu','We','Th','Fr','Sa','Su'];
+  function drawCal(){
+    calGrid.innerHTML='';
+    wd.forEach(w=>{ const d=document.createElement('div'); d.className='cal-wd'; d.textContent=w; calGrid.appendChild(d); });
+    const first=new Date(viewY,viewM,1), start=(first.getDay()+6)%7, days=new Date(viewY,viewM+1,0).getDate();
+    calTitle.textContent=first.toLocaleString('en-GB',{month:'long',year:'numeric'});
+    for(let i=0;i<start;i++){ const f=document.createElement('div'); f.className='cal-day out'; calGrid.appendChild(f); }
+    for(let d=1; d<=days; d++){ const iso=new Date(viewY,viewM,d).toISOString().slice(0,10); const el=document.createElement('div'); el.className='cal-day'; el.textContent=d; if(iso===selISO) el.classList.add('sel'); el.onclick=()=>{ selISO=iso; drawCal(); }; calGrid.appendChild(el); }
   }
-  centerInitial();
+  function openPicker({initial,onSelect}){ selISO=initial; const dt=new Date(initial||todayISO()); viewY=dt.getFullYear(); viewM=dt.getMonth(); pickCb=onSelect; drawCal(); modal.style.display='flex'; modal.setAttribute('aria-hidden','false'); }
+  function closePicker(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); }
+  prevM.onclick=()=>{ viewM--; if(viewM<0){viewM=11; viewY--; } drawCal(); };
+  nextM.onclick=()=>{ viewM++; if(viewM>11){viewM=0; viewY++; } drawCal(); };
+  okBtn.onclick =()=>{ if(pickCb) pickCb(selISO||todayISO()); closePicker(); };
+  cancelBtn.onclick=closePicker;
+  modal.addEventListener('click',e=>{ if(e.target===modal) closePicker(); });
 
-  // Close all menus when clicking empty space
-  svg.on('click', (ev)=>{
-    const target = ev.target;
-    if (!target.closest || !target.closest('.menu') ) {
-      walk(wrapperRoot(), n=> n._menuOpen=false);
-      render(false);
-    }
-  });
+  // ===== Data ops
+  function dfs(node,parent,id){ if(node.id===id) return {node,parent,root:getRoot(node)}; for(const c of node.children||[]){ const r=dfs(c,node,id); if(r) return r; } return null; }
+  function getRoot(n){ let r=n; while(r && !store.forest.includes(r)){ r = findParent(r) || r; if(store.forest.includes(r)) break; } return r; }
+  function findParent(target){ for(const root of store.forest){ const p=_fp(root,target); if(p) return p; } return null; }
+  function _fp(cur,target){ if(cur.children?.includes(target)) return cur; for(const c of cur.children||[]){ const r=_fp(c,target); if(r) return r; } return null; }
+  function findWithParent(id){ for(const r of store.forest){ const f=dfs(r,null,id); if(f) return f; } return null; }
+  function walk(fn){ for(const r of store.forest)(function rec(n){ fn(n,r); (n.children||[]).forEach(rec); })(r); }
 
-  // ---------- Stats ----------
-  function updateStats(){
-    let total=0, done=0;
-    walk(wrapperRoot(), n => { if(n.id!=='_wrapper_'){ total++; if(n.done) done++; }});
-    document.getElementById('stats').textContent = `${done}/${total} done`;
+  // новый корень ставим справа от всех
+  function nextRootPosition(){
+    if(store.forest.length===0) return {tx:0, ty:0};
+    let maxTx=0;
+    store.forest.forEach(r=>{ maxTx=Math.max(maxTx, r.tx||0); });
+    return {tx:maxTx + NODE.w + 420, ty:0};
   }
 
-  // ---------- Render ----------
-  function render(recalcLayout){
+  function createTree(){
+    if(searchEl){ searchEl.value=''; query=''; }
+    const pos = nextRootPosition();
+    const root = { id:uid(), title:'', desc:'', due:'', done:false, collapsed:false, children:[], tx:pos.tx, ty:pos.ty };
+    store.forest.push(root); save(); render();
+    openEditor(root.id, root);
+  }
+  function addChild(id){ const f=findWithParent(id); if(!f) return; const n={id:uid(),title:'',desc:'',due:'',done:false,collapsed:false,children:[]}; f.node.children.push(n); f.node.collapsed=false; save(); render(); openEditor(n.id,n); }
+  function removeNode(id){
+    const f=findWithParent(id); if(!f) return;
+    if(!f.parent) store.forest = store.forest.filter(r=>r.id!==id); else f.parent.children = f.parent.children.filter(x=>x.id!==id);
+    save(); render();
+  }
+  function toggleDone(id){ const f=findWithParent(id); if(!f) return; f.node.done=!f.node.done; save(); render(); }
+  function toggleCollapse(id){ const f=findWithParent(id); if(!f) return; f.node.collapsed=!f.node.collapsed; save(); render(); }
+  function rename(id,title,desc,due){ const f=findWithParent(id); if(!f) return; f.node.title=(String(title??'').trim()||'Untitled'); f.node.desc=String(desc??'').trim(); f.node.due=String(due??'').trim(); save(); render(); }
+
+  // ===== Filter
+  let query='';
+  function applyFilter(){
+    const t=(query||'').toLowerCase().trim();
+    if(!t){ walk(n=> n._match=true); return; }
+    function mark(n){ const self=(n.title||'').toLowerCase().includes(t)||(n.desc||'').toLowerCase().includes(t); let child=false; for(const c of n.children) child=mark(c)||child; n._match=self||child; return n._match; }
+    for(const r of store.forest) mark(r);
+  }
+
+  // ===== Layout (Tree / Cluster / Radials) — tidy без «сползания вниз»
+  function computePerRoot(){
+    const layout = store.layout || 'tree';
+    const radial = (layout==='rtree'||layout==='rcluster');
+    const cx=stage.clientWidth/2, cy=stage.clientHeight/2;
+
+    return store.forest.map(root => {
+      const h = d3.hierarchy(root, d => (d.collapsed ? [] : d.children));
+      const sep=(a,b)=> (a.parent===b.parent?1.3:2.2);
+
+      if(radial){
+        (layout==='rtree'? d3.tree(): d3.cluster())
+          .size([2*Math.PI, Math.min(stage.clientWidth, stage.clientHeight)/2 - 220])
+          .separation(sep)(h);
+      } else {
+        (layout==='tree'? d3.tree(): d3.cluster())
+          .nodeSize([NODE.h+NODE.vgap, NODE.w+NODE.hgap])
+          .separation(sep)(h);
+      }
+
+      // базовые локальные координаты (только переносим в пиксели)
+      h.descendants().forEach(d=>{
+        if(radial){ const ang=d.x-Math.PI/2, r=d.y; d._lx=(cx+Math.cos(ang)*r); d._ly=(cy+Math.sin(ang)*r); }
+        else { d._lx=Math.max(24,d.y); d._ly=Math.max(24,d.x); }
+      });
+
+      // ВАЖНО: никаких ручных push-down/anti-collision — tidy уже развёл уровни.
+      return h;
+    });
+  }
+
+  // ===== Drag корней — перетаскиваем целое дерево
+  const dragRoot = d3.drag()
+    .on('start', function(event, h){
+      event.sourceEvent.stopPropagation();
+      d3.select(this).classed('dragging', true);
+      h.data._drag={sx:h.data.tx||0, sy:h.data.ty||0};
+    })
+    .on('drag', function(event, h){
+      h.data.tx = (h.data._drag?.sx || 0) + event.dx;
+      h.data.ty = (h.data._drag?.sy || 0) + event.dy;
+      d3.select(this).attr('transform', `translate(${h.data.tx},${h.data.ty})`);
+    })
+    .on('end', function(event, h){
+      h.data._drag=null;
+      d3.select(this).classed('dragging', false);
+      save();
+    });
+
+  function updateStats(){ let total=0,done=0; walk(n=>{ total++; if(n.done) done++; }); const el=document.getElementById('stats'); if(el) el.textContent=`${done}/${total} done`; }
+
+  function render(){
     applyFilter();
 
-    const root = d3.hierarchy(wrapperRoot(), d => (d.collapsed ? [] : d.children));
-    if (recalcLayout) d3.tree().nodeSize([NODE.h + NODE.vgap, NODE.w + NODE.hgap])(root);
+    const roots = computePerRoot().filter(h => h.data._match!==false);
+    const rootSel = rootsG.selectAll('g.rootG').data(roots, h=>h.data.id);
 
-    const nodes = root.descendants().filter(d => d.data.id !== '_wrapper_' && d.data._match !== false);
-    const links = root.links().filter(l => l.source.data.id !== '_wrapper_' && l.target.data._match !== false);
+    const rootEnter = rootSel.enter().append('g').attr('class','rootG')
+      .attr('transform', h => `translate(${h.data.tx||0},${h.data.ty||0})`)
+      .call(dragRoot);
 
-    const diagonal = d3.linkHorizontal().x(d=>d.y).y(d=>d.x);
+    rootEnter.append('g').attr('class','links');
+    rootEnter.append('g').attr('class','nodes');
 
-    // Links
-    const linkSel = linkLayer.selectAll('path.link').data(links, d => d.target.data.id);
-    linkSel.enter().append('path')
-      .attr('class','link')
-      .attr('d', d => diagonal({source:d.source, target:d.source}))
-      .merge(linkSel).transition().duration(300).attr('d', diagonal);
-    linkSel.exit().transition().duration(250)
-      .attr('d', d => diagonal({source:d.source, target:d.source})).remove();
+    rootSel.exit().remove();
 
-    // Nodes
-    const nodeSel = nodeLayer.selectAll('g.node').data(nodes, d => d.data.id);
+    rootSel.merge(rootEnter)
+      .transition().duration(DUR)
+      .attr('transform', h => `translate(${h.data.tx||0},${h.data.ty||0})`);
 
-    const enter = nodeSel.enter().append('g')
-      .attr('class', d => `node ${d.data.done?'done':''}`)
-      .attr('transform', d => `translate(${d.y},${d.x})`)
-      .style('opacity',0);
+    rootSel.merge(rootEnter).each(function(h){
+      const linkLayer = d3.select(this).select('g.links');
+      const nodeLayer = d3.select(this).select('g.nodes');
 
-    // Card
-    enter.append('rect').attr('width', NODE.w).attr('height', NODE.h);
+      const nodes = h.descendants().filter(d=>d.data._match!==false);
+      const links = h.links().filter(l=>l.target.data._match!==false);
 
-    // Caret
-    enter.append('text')
-      .attr('class','caret').attr('x', NODE.pad).attr('y', NODE.h/2 - 12)
-      .text(d => d.data.collapsed ? '▸' : (d.children?.length ? '▾' : '·'))
-      .append('title').text('Expand / Collapse');
-    enter.select('text.caret').on('click', (e,d)=>{ toggleCollapse(d.data.id); e.stopPropagation(); });
+      function center(d){ return [d._lx + NODE.w/2, d._ly + NODE.h/2]; }
+      function elbow(p,c){ const mx=(p[0]+c[0])/2; return `M${p[0]},${p[1]} C${mx},${p[1]} ${mx},${c[1]} ${c[0]},${c[1]}`; }
+      const prepared = links.map(l=>({ id:l.target.data.id, d:elbow(center(l.source),center(l.target)), state:stateOf(l.target.data) }));
 
-    // Checkbox
-    enter.append('circle')
-      .attr('class','dot').attr('cx', NODE.pad + 18).attr('cy', NODE.h/2 - 16).attr('r', 8)
-      .append('title').text('Mark as done');
-    enter.select('circle.dot').on('click', (e,d)=>{ toggleDone(d.data.id); e.stopPropagation(); });
+      const linkSel = linkLayer.selectAll('path.link').data(prepared, d=>d.id);
+      linkSel.enter().append('path').attr('class','link').attr('d',d=>d.d)
+        .merge(linkSel).transition().duration(DUR).attr('class',d=>`link state-${d.state}`).attr('d',d=>d.d);
+      linkSel.exit().remove();
 
-    // Title
-    enter.append('text')
-      .attr('class','title').attr('x', NODE.pad + 36).attr('y', NODE.h/2 - 12)
-      .text(d => d.data.title)
-      .append('title').text('Double-click to edit');
-    enter.select('text.title').on('dblclick', (e,d)=>{ openEditor(d.data.id, d.data.title, d.data.desc); e.stopPropagation(); });
+      const nodeSel = nodeLayer.selectAll('g.node').data(nodes, d=>d.data.id);
+      const enterN = nodeSel.enter().append('g')
+        .attr('class', d => `node state-${stateOf(d.data)} ${d.data.done?'done':''}`);
 
-    // Description (single line, truncated)
-    enter.append('text')
-      .attr('class','desc').attr('x', NODE.pad + 36).attr('y', NODE.h/2 + 10)
-      .text(d => short(d.data.desc, 60));
+      enterN.append('rect').attr('class','card')
+        .attr('width',NODE.w).attr('height',NODE.h).attr('rx',16).attr('ry',16);
 
-    // Top-right quick buttons (optional keep)
-    enter.append('foreignObject')
-      .attr('x', NODE.w - 112).attr('y', 6).attr('width', 104).attr('height', 28)
-      .html(() => `
-        <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;gap:6px;justify-content:flex-end">
-          <button class="btnpill add" title="Add child">＋</button>
+      enterN.append('text').attr('class','caret').attr('x',NODE.pad+18).attr('y',NODE.h/2-14)
+        .text(d => d.data.collapsed ? '▸' : (d.children?.length ? '▾' : '·'))
+        .on('click',(e,d)=>{ toggleCollapse(d.data.id); e.stopPropagation(); });
+
+      enterN.append('text').attr('class','tick').attr('x',NODE.pad+2).attr('y',NODE.h/2-12)
+        .text(d => d.data.done ? '✓' : '✗')
+        .on('click',(e,d)=>{ toggleDone(d.data.id); e.stopPropagation(); });
+
+      enterN.append('text').attr('class','title').attr('x',NODE.pad+36).attr('y',NODE.h/2-8)
+        .text(d => d.data.title || 'Untitled')
+        .on('dblclick',(e,d)=>{ openEditor(d.data.id, d.data); e.stopPropagation(); });
+
+      enterN.append('text').attr('class','desc').attr('x',NODE.pad+36).attr('y',NODE.h/2+14)
+        .text(d => short(d.data.desc||'', 56));
+
+      enterN.append('foreignObject').attr('x',NODE.w-126).attr('y',10).attr('width',120).attr('height',28)
+        .html(d => `<div xmlns="http://www.w3.org/1999/xhtml" class="pill ${stateOf(d.data)}">${d.data.due?`due ${d.data.due}`:'no deadline'}</div>`);
+
+      enterN.append('foreignObject').attr('x',NODE.w-150).attr('y',NODE.h-34).attr('width',146).attr('height',28)
+        .html(()=>`<div xmlns="http://www.w3.org/1999/xhtml" class="actions-mini">
+          <button class="btnpill add"  title="Add child">＋</button>
           <button class="btnpill edit" title="Edit">✎</button>
-        </div>
-      `)
-      .on('click', (e,d)=>{
-        const t = e.target;
-        if (t.classList.contains('add')) addChild(d.data.id);
-        if (t.classList.contains('edit')) openEditor(d.data.id, d.data.title, d.data.desc);
-        e.stopPropagation();
-      });
+          <button class="btnpill danger del" title="Delete">🗑</button>
+        </div>`)
+        .on('click',(e,d)=>{
+          const t=e.target;
+          if(t.classList.contains('add'))  addChild(d.data.id);
+          if(t.classList.contains('edit')) openEditor(d.data.id,d.data);
+          if(t.classList.contains('del'))  removeNode(d.data.id);
+          e.stopPropagation();
+        });
 
-    // Action dot under the node
-    enter.append('circle')
-      .attr('class','menu-dot')
-      .attr('cx', NODE.w/2).attr('cy', NODE.h + 14).attr('r', 8)
-      .on('click', (e,d)=>{
-        // toggle the menu for this node, close others
-        walk(wrapperRoot(), n => n._menuOpen = (n.id===d.data.id) ? !n._menuOpen : false);
-        render(false); e.stopPropagation();
-      })
-      .append('title').text('Actions');
+      function translate(d){ return `translate(${d._lx},${d._ly})`; }
+      nodeSel.merge(enterN).transition().duration(DUR)
+        .attr('class', d => `node state-${stateOf(d.data)} ${d.data.done?'done':''}`)
+        .attr('transform', translate);
+      nodeSel.merge(enterN).select('text.tick').text(d => d.data.done ? '✓' : '✗');
+      nodeSel.merge(enterN).select('text.title').text(d => d.data.title || 'Untitled');
+      nodeSel.merge(enterN).select('text.desc').text(d => short(d.data.desc||'', 56));
+      nodeSel.exit().remove();
+    });
 
-    // Menu (foreignObject)
-    enter.append('foreignObject')
-      .attr('class','menu-fo')
-      .attr('x', NODE.w/2 - 110)
-      .attr('y', NODE.h + 24)
-      .attr('width', 220)
-      .attr('height', 40)
-      .html(() => `
-        <div xmlns="http://www.w3.org/1999/xhtml" class="menu">
-          <button data-act="add"  title="Add child">Add</button>
-          <button data-act="edit" title="Edit title & description">Edit</button>
-          <button data-act="del"  class="danger" title="Delete node">Delete</button>
-        </div>
-      `)
-      .on('click', (e,d)=>{
-        const act = e.target?.dataset?.act;
-        if (!act) return;
-        if (act==='add') addChild(d.data.id);
-        if (act==='edit') openEditor(d.data.id, d.data.title, d.data.desc);
-        if (act==='del') { if (confirm('Delete this task and its subtree?')) removeNode(d.data.id); }
-        // close menus after action
-        walk(wrapperRoot(), n => n._menuOpen=false);
-        render(false);
-        e.stopPropagation();
-      });
-
-    enter.transition().duration(250).style('opacity',1);
-
-    // Update
-    nodeSel.merge(enter)
-      .attr('class', d => `node ${d.data.done?'done':''}`)
-      .transition().duration(300)
-      .attr('transform', d => `translate(${d.y},${d.x})`);
-
-    nodeSel.merge(enter).select('text.caret')
-      .text(d => d.data.collapsed ? '▸' : (d.children?.length ? '▾' : '·'));
-    nodeSel.merge(enter).select('text.title').text(d=>d.data.title);
-    nodeSel.merge(enter).select('text.desc').text(d=>short(d.data.desc, 60));
-
-    // Toggle menu visibility
-    nodeSel.merge(enter).selectAll('foreignObject.menu-fo')
-      .attr('display', d => d.data._menuOpen ? 'block' : 'none');
-
-    // Exit
-    nodeSel.exit().transition().duration(250).style('opacity',0).remove();
-
+    document.getElementById('emptyState')?.classList.toggle('is-hidden', store.forest.length>0);
     updateStats();
   }
 
-  // ---------- Toolbar events ----------
-  document.getElementById('addRoot').addEventListener('click', addRoot);
-  document.getElementById('expandAll').addEventListener('click', expandAll);
-  document.getElementById('collapseAll').addEventListener('click', collapseAll);
-  document.getElementById('clearAll').addEventListener('click', clearAll);
-  document.getElementById('exportBtn').addEventListener('click', exportJSON);
-  document.getElementById('importInput').addEventListener('change', e=>{
-    const f=e.target.files?.[0]; if(f) importJSON(f); e.target.value='';
-  });
+  // Биндинги
+  if(btnCreate) btnCreate.onclick=createTree;
+  if(emptyCreate) emptyCreate.onclick=createTree;
+  if(searchEl){
+    searchEl.addEventListener('input',()=>{ query=searchEl.value; render(); });
+    searchEl.addEventListener('keydown',e=>{ if(e.key==='Escape'){ searchEl.value=''; query=''; render(); } });
+  }
+  if(layoutForm){
+    for(const i of layoutForm.querySelectorAll('input[name="layout"]')) i.checked = (i.value === (store.layout||'tree'));
+    layoutForm.addEventListener('change',()=>{ store.layout=String(new FormData(layoutForm).get('layout')||'tree'); save(); render(); });
+  }
 
-  const search = document.getElementById('search');
-  search.addEventListener('input', ()=>{ queryTerm = search.value; render(true); });
-  search.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ search.value=''; queryTerm=''; render(true);} });
+  // defs — мягкая заливка карточек
+  const defs = svg.append('defs');
+  const grad = defs.append('linearGradient').attr('id','cardFill').attr('x1','0').attr('x2','0').attr('y1','0').attr('y2','1');
+  grad.append('stop').attr('offset','0%').attr('stop-color','#f9f7ff');
+  grad.append('stop').attr('offset','100%').attr('stop-color','#f3efff');
 
-  // First paint
-  render(true);
+  // стабильный ререндер на ресайз
+  let resizeT=null;
+  window.addEventListener('resize', ()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>render(), 80); });
+
+  render();
+  Object.assign(window,{__tidy:{store,render,BOARD_ID,PRIMARY_KEY}});
 });

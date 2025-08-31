@@ -2,22 +2,22 @@
 <!-- Authenticated header; include on private pages -->
 <header class="app-header">
   <div class="header-inner">
-    <!-- Left edge: hamburger -->
+    <!-- Left: hamburger -->
     <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
 
     <!-- Center brand -->
-    <a class="brand" href="{% url 'home' %}">To‑Do</a>
+    <a class="brand" href="{% url 'home' %}">To-Do</a>
 
-    <!-- Right edge: profile -->
+    <!-- Right: profile dropdown -->
     <div class="profile-wrap">
       <button class="profile-btn" id="profileBtn" aria-expanded="false">
         <span class="avatar">👤</span>
         <span class="uname">{{ request.user.username }}</span>
         <span class="chev">▾</span>
       </button>
-      <div class="dropdown" id="profileMenu" role="menu">
+      <div class="dropdown" id="profileMenu" role="menu" hidden>
         <a class="drop-item" href="#">Edit profile</a>
         <a class="drop-item" href="#">Settings</a>
         <form method="post" action="{% url 'logout' %}">
@@ -29,8 +29,8 @@
   </div>
 
   <!-- Left drawer -->
-  <div class="drawer-back" id="drawerBack"></div>
-  <aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-back" id="drawerBack" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" hidden>
     <div class="drawer-head">
       <div class="title">Menu</div>
       <button class="drawer-close" id="drawerClose" aria-label="Close">✕</button>
@@ -41,3 +41,57 @@
     </nav>
   </aside>
 </header>
+
+<script>
+/* Robust toggles for header menus */
+(function(){
+  const qs = s => document.querySelector(s);
+  const drawer      = qs('#drawer');
+  const drawerBack  = qs('#drawerBack');
+  const btnHam      = qs('#hamburger');
+  const btnClose    = qs('#drawerClose');
+  const profileBtn  = qs('#profileBtn');
+  const profileMenu = qs('#profileMenu');
+
+  function openDrawer(){
+    drawer.hidden = false; drawerBack.hidden = false;
+    drawer.setAttribute('aria-hidden','false');
+    btnHam.setAttribute('aria-expanded','true');
+  }
+  function closeDrawer(){
+    drawer.hidden = true; drawerBack.hidden = true;
+    drawer.setAttribute('aria-hidden','true');
+    btnHam.setAttribute('aria-expanded','false');
+  }
+  function toggleDrawer(e){
+    e?.stopPropagation();
+    (drawer.hidden) ? openDrawer() : closeDrawer();
+  }
+  function toggleProfile(e){
+    e?.stopPropagation();
+    const willOpen = profileMenu.hidden;
+    profileMenu.hidden = !willOpen;
+    profileBtn.setAttribute('aria-expanded', String(willOpen));
+  }
+  function closeAll(){
+    closeDrawer();
+    profileMenu.hidden = true;
+    profileBtn.setAttribute('aria-expanded','false');
+  }
+
+  btnHam?.addEventListener('click', toggleDrawer);
+  btnClose?.addEventListener('click', (e)=>{ e.stopPropagation(); closeDrawer(); });
+  drawerBack?.addEventListener('click', closeAll);
+
+  profileBtn?.addEventListener('click', toggleProfile);
+
+  // click-away
+  document.addEventListener('click', (e)=>{
+    const withinHeader = e.target.closest('.app-header');
+    if(!withinHeader) closeAll();
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='Escape') closeAll();
+  });
+})();
+</script>

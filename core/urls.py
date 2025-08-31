@@ -11,9 +11,13 @@ urlpatterns = [
     path('home/', views.home, name='home'),
     path('boards/', views.boards, name='boards'),
 
-    # NEW: standalone Tidy Tree playground (no DB yet)
-    # reason: allow building/validating the UX before persistence
+    # Views
     path('boards/tidy/', views.tidy_tree, name='tidy_tree'),
+    path('boards/mind/', views.mind_map, name='mind_map'),  # NEW
+
+    # Lightweight API for Mind map
+    path('api/boards/<str:board_id>/tree/', views.api_board_tree, name='api_board_tree'),
+    path('api/save-node-pos/', views.api_save_node_pos, name='api_save_node_pos'),
 
     # Auth
     path('login/',  auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),

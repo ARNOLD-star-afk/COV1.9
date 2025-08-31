@@ -19,8 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const tpl     = document.getElementById('cardTpl');
   const chipBar = document.querySelector('.filters');
 
-  // Routes provided by Django in boards.html (used to build overlay link).
-  // If a route is '#', clicks will be prevented.
   const ROUTES = (window.ROUTES || {});
 
   // ------- type meta -------
@@ -33,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // ------- State (localStorage) -------
-  let boards = load() || [];      // start empty — user creates boards manually
+  let boards = load() || [];
   let editingId = null;
   let filterType = 'all';
 
@@ -45,8 +43,77 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('todo.boards', JSON.stringify(boards));
   }
 
+  // ------- GLOBAL DROPDOWN (portal in <body>) -------
+  // We create a single dropdown element and reuse it for all cards.
+  const GLOBAL_DD = document.createElement('div');
+  GLOBAL_DD.className = 'dropdown';
+  document.body.appendChild(GLOBAL_DD);
+
+  // Render dropdown content and attach action handlers for a given board
+  function fillDropdownForBoard(board){
+    // Build inner HTML each time to ensure fresh handlers
+    GLOBAL_DD.innerHTML = `
+      <button class="drop-item rename">Rename</button>
+      <button class="drop-item retype">Change type</button>
+      <button class="drop-item danger delete">Delete</button>
+    `;
+
+    // Bind actions
+    GLOBAL_DD.querySelector('.rename').onclick = () => openModal('rename', board);
+    GLOBAL_DD.querySelector('.retype').onclick = () => openModal('retype', board);
+    GLOBAL_DD.querySelector('.delete').onclick = () => {
+      boards = boards.filter(x => x.id !== board.id);
+      saveState(); render(); hideDropdown();
+    };
+  }
+
+  function showDropdown(anchorBtn, board){
+    fillDropdownForBoard(board);
+    GLOBAL_DD.style.visibility = 'hidden';
+    GLOBAL_DD.style.display = 'block';
+
+    // Force layout so offsetHeight becomes correct even right after display:block
+    const rBtn  = anchorBtn.getBoundingClientRect();
+    const menuW = 210; // CSS width
+    const menuH = Math.min(280, GLOBAL_DD.offsetHeight || 0);
+
+    const spaceBelow = window.innerHeight - rBtn.bottom;
+    const openUp = spaceBelow < menuH + 12;
+
+    const left = Math.min(window.innerWidth - 12 - menuW, rBtn.right - menuW);
+    const top  = openUp ? (rBtn.top - menuH - 8) : (rBtn.bottom + 8);
+
+    GLOBAL_DD.style.left = `${Math.max(12, left)}px`;
+    GLOBAL_DD.style.top  = `${Math.max(12, top)}px`;
+    GLOBAL_DD.style.visibility = 'visible';
+
+    // Reposition on viewport changes
+    const reflow = () => showDropdown(anchorBtn, board);
+    // Save references so we can remove later
+    GLOBAL_DD._reflow = reflow;
+    window.addEventListener('resize', reflow);
+    window.addEventListener('scroll', reflow, true);
+
+    // Close on outside click
+    const closeOnce = (e) => {
+      if(!GLOBAL_DD.contains(e.target) && e.target !== anchorBtn){
+        hideDropdown();
+      }
+    };
+    setTimeout(() => document.addEventListener('click', closeOnce, { once:true }), 0);
+  }
+
+  function hideDropdown(){
+    GLOBAL_DD.style.display = 'none';
+    // Cleanup listeners
+    if(GLOBAL_DD._reflow){
+      window.removeEventListener('resize', GLOBAL_DD._reflow);
+      window.removeEventListener('scroll', GLOBAL_DD._reflow, true);
+      GLOBAL_DD._reflow = null;
+    }
+  }
+
   // ------- Helpers -------
-  // Map board type -> page URL. We pass board id as query for future use.
   function hrefForBoard(type, id){
     const map = {
       tree: ROUTES.tree || ROUTES.tidy || '#',
@@ -98,35 +165,22 @@ document.addEventListener('DOMContentLoaded', () => {
     node.querySelector('.pill.tasks').textContent = `${b.tasks ?? 0} tasks`;
     node.querySelector('.title').textContent = b.name;
 
-    // menu (stop propagation so overlay link doesn't capture the click)
+    // --- menu button ---
     const menuBtn = node.querySelector('.more');
-    const dd = node.querySelector('.dropdown');
+
+    // Open the *global* dropdown (portal) near this button.
     menuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
-      const closeOnce = () => { dd.style.display = 'none'; document.removeEventListener('click', closeOnce); };
-      document.addEventListener('click', closeOnce);
-    });
-    dd.addEventListener('click', e => e.stopPropagation());
-
-    node.querySelector('.drop-item.rename').addEventListener('click', () => {
-      openModal('rename', b);
-    });
-    node.querySelector('.drop-item.retype').addEventListener('click', () => {
-      openModal('retype', b);
-    });
-    node.querySelector('.drop-item.delete').addEventListener('click', () => {
-      boards = boards.filter(x => x.id !== b.id);
-      saveState(); render();
+      e.stopPropagation(); // do not trigger overlay link
+      showDropdown(menuBtn, b);
     });
 
-    // overlay link: whole card is clickable; if route is '#', cancel navigation
+    // overlay link
     const link = node.querySelector('.open-link');
     if (link) {
       const href = hrefForBoard(b.type, b.id);
       link.href = href;
       if (href === '#') {
-        link.addEventListener('click', e => e.preventDefault()); // no route yet
+        link.addEventListener('click', e => e.preventDefault());
       }
     }
 
@@ -148,6 +202,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function openModal(mode, board){
+    hideDropdown(); // close menu when opening any modal
+
     back.hidden = false;
     modal.hidden = false;
     document.body.style.overflow = 'hidden'; // lock scroll
@@ -163,7 +219,6 @@ document.addEventListener('DOMContentLoaded', () => {
       title.textContent = 'Create board';
       nameI.value = '';
       descI.value = '';
-      // preselect current filter if not "all"
       selectType(filterType === 'all' ? 'columns' : filterType);
       save.textContent = 'Create';
     }else{
@@ -196,11 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Save on click
   save.addEventListener('click', saveOrUpdate);
-  // Save on Enter in the name field (common quick action)
+  // Save on Enter in the name field
   nameI.addEventListener('keydown', (e) => {
     if(e.key === 'Enter'){ e.preventDefault(); saveOrUpdate(); }
   });
-  // Close on Esc for convenience
+  // Close on Esc
   document.addEventListener('keydown', (e) => {
     if(!modal.hidden && e.key === 'Escape'){ closeModal(); }
   });

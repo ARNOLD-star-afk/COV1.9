@@ -121,10 +121,10 @@
   <!-- Routes map exposed for static JS -->
   <script>
     window.ROUTES = {
-      tree: "{% url 'tidy_tree' %}",     // Tidy tree page
-      columns: "#",                      // TODO: add when ready
+      tree: "{% url 'tidy_tree' %}",      // Tidy tree page
+      columns: "#",                       // TODO
       table: "#",
-      mind: "#",
+      mind: "{% url 'mind_map' %}",       // NEW: Mind map page
       graph: "#"
     };
   </script>

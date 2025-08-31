@@ -5,68 +5,121 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tidy tree • To-Do</title>
-
-  <!-- Shared brand/theme -->
   <link href="{% static 'css/theme.css' %}?v=14" rel="stylesheet">
   <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
-  <link href="{% static 'css/tidy.css' %}?v=2" rel="stylesheet">
+  <link href="{% static 'css/tidy.css' %}?v=42" rel="stylesheet">
 </head>
-
 <body class="themed">
   {% include "workspace/header.html" %}
-
   <div class="bg-wave" aria-hidden="true"></div>
 
   <main class="wrap tidy">
     <header class="bar">
       <h1>Tidy tree</h1>
-
-      <!-- Primary actions -->
       <div class="actions">
-        <button id="addRoot" class="btn primary">＋ Root task</button>
-        <button id="expandAll" class="btn ghost">Expand all</button>
-        <button id="collapseAll" class="btn ghost">Collapse all</button>
-
-        <div class="split"></div>
-
-        <button id="exportBtn" class="btn ghost">Export JSON</button>
-        <label class="btn ghost">
-          Import JSON
-          <input id="importInput" type="file" accept="application/json" hidden>
-        </label>
-
-        <button id="clearAll" class="btn ghost danger">Clear</button>
+        <button id="createTree" class="btn primary">＋ Create tree</button>
       </div>
     </header>
 
-    <!-- Toolbar: search & stats -->
-    <section class="toolbar">
-      <input id="search" class="search" placeholder="Filter by title… (press Esc to clear)">
-      <span id="stats" class="muted"></span>
+    <section class="toolbar" aria-label="Tools">
+      <input id="search" class="search" placeholder="Filter by title… (press Esc to clear)" aria-label="Search tasks">
+      <span id="stats" class="muted" aria-live="polite"></span>
+
+      <form id="layoutForm" class="layout-switch" role="radiogroup" aria-label="Layout">
+        <label class="seg"><input type="radio" name="layout" value="tree" checked> Tree</label>
+        <label class="seg"><input type="radio" name="layout" value="cluster"> Cluster</label>
+        <label class="seg"><input type="radio" name="layout" value="rtree"> Radial Tree</label>
+        <label class="seg"><input type="radio" name="layout" value="rcluster"> Radial Cluster</label>
+      </form>
     </section>
 
-    <!-- SVG stage (auto-resizes) -->
     <div id="stage" class="stage" role="tree" aria-label="Task tree">
+      <div id="emptyState" class="empty is-hidden">
+        <div class="panel">
+          <h3>Create your first tree</h3>
+          <p>Add a root task, then grow the hierarchy with children.</p>
+          <button id="emptyCreate" class="btn primary">＋ Create tree</button>
+        </div>
+      </div>
       <svg id="svg" tabindex="0" aria-label="Tidy Tree canvas"></svg>
     </div>
 
-    <!-- Floating inline editor (for better UX on mobile) -->
-    <div id="editor" class="editor" hidden>
-      <input id="editorInput" />
-      <div class="editor-actions">
-        <button id="editorSave" class="btn primary">Save</button>
-        <button id="editorCancel" class="btn ghost">Cancel</button>
-      </div>
-    </div>
+    <div id="editor" class="editor" hidden></div>
   </main>
 
-  <!-- D3 for tidy-layout & transitions -->
+  <div id="dateModal" class="modal-back" role="dialog" aria-modal="true" aria-hidden="true" style="display:none">
+    <div class="modal" role="document">
+      <div class="cal-head">
+        <button id="prevM" class="btn small">←</button>
+        <div id="calTitle" aria-live="polite"></div>
+        <button id="nextM" class="btn small">→</button>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+      <div class="cal-foot">
+        <button id="cancelBtn" class="btn ghost small">Cancel</button>
+        <button id="okBtn" class="btn primary small">Set</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script id="seed-data" type="application/json">{{ seed_json|default_if_none:""|safe }}</script>
 
-  <!-- Seed from server (can be empty). Kept in data attr to avoid inline JSON pitfalls -->
-  <script id="seed-data"
-          type="application/json">{{ seed_json|default:"" }}</script>
+  <!-- ЛОГИКА ХЕДЕРА: гамбургер/дропдаун -->
+  <script defer>
+  document.addEventListener('DOMContentLoaded', () => {
+    const burger      = document.getElementById('hamburger');
+    const drawer      = document.getElementById('drawer');
+    const drawerBack  = document.getElementById('drawerBack');
+    const drawerClose = document.getElementById('drawerClose');
 
-  <script src="{% static 'js/tidy.js' %}?v=2"></script>
+    const profileBtn  = document.getElementById('profileBtn');
+    const profileMenu = document.getElementById('profileMenu');
+
+    function openDrawer(){
+      drawer.classList.add('is-open');
+      drawerBack.classList.add('is-show');
+      drawer.setAttribute('aria-hidden','false');
+      burger?.setAttribute('aria-expanded','true');
+      document.body.classList.add('drawer-open');
+    }
+    function closeDrawer(){
+      drawer.classList.remove('is-open');
+      drawerBack.classList.remove('is-show');
+      drawer.setAttribute('aria-hidden','true');
+      burger?.setAttribute('aria-expanded','false');
+      document.body.classList.remove('drawer-open');
+    }
+
+    burger?.addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation();
+      (drawer.classList.contains('is-open') ? closeDrawer() : openDrawer());
+    });
+    drawerClose?.addEventListener('click', closeDrawer);
+    drawerBack?.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') { closeDrawer(); closeProfile(); } });
+
+    function closeProfile(){
+      if(profileMenu){ profileMenu.classList.remove('is-open'); }
+      if(profileBtn){ profileBtn.setAttribute('aria-expanded','false'); }
+    }
+
+    profileBtn?.addEventListener('click', (e)=> {
+      e.preventDefault(); e.stopPropagation();
+      const open = profileBtn.getAttribute('aria-expanded') === 'true';
+      profileBtn.setAttribute('aria-expanded', String(!open));
+      profileMenu?.classList.toggle('is-open');
+    });
+
+    document.addEventListener('click', (e)=>{
+      if (profileMenu && profileBtn &&
+          !profileMenu.contains(e.target) && !profileBtn.contains(e.target)){
+        closeProfile();
+      }
+    });
+  });
+  </script>
+
+  <!-- Граф дерева -->
+  <script src="{% static 'js/tidy.js' %}?v=402" defer></script>
 </body>
 </html>

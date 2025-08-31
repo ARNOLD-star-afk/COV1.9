@@ -1,24 +1,18 @@
 // static/js/ambient.js
-
-// updates CSS variables for cursor highlighting (--mx/--my) + slightly darkens/lightens header when scrolling
 (function(){
   const root = document.documentElement;
 
-
-// cursor: normalize to % within window
+  // cursor vars
   function onMove(e){
     const w = window.innerWidth || 1;
     const h = window.innerHeight || 1;
-    const x = (e.clientX / w) * 100;
-    const y = (e.clientY / h) * 100;
-    root.style.setProperty('--mx', `${x}%`);
-    root.style.setProperty('--my', `${y}%`);
+    root.style.setProperty('--mx', `${(e.clientX / w) * 100}%`);
+    root.style.setProperty('--my', `${(e.clientY / h) * 100}%`);
   }
   window.addEventListener('mousemove', onMove, {passive:true});
 
-
-// slightly darken .site-header when scrolling (if any)
-  const header = document.querySelector('.site-header,.nav');
+  // darken header on scroll (supports .app-header / .site-header)
+  const header = document.querySelector('.app-header, .site-header, .nav');
   if(header){
     const onScroll = () => {
       const y = window.scrollY || 0;

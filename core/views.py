@@ -1,11 +1,15 @@
 # views.py
 import json
 from typing import Any, Dict
+
 from django.contrib import messages
-from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render, redirect
-from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
+from django.http import (
+    HttpRequest, HttpResponse, JsonResponse, HttpResponseBadRequest
+)
+from django.shortcuts import render, redirect
+from django.views.decorators.http import require_http_methods, require_GET, require_POST
+from django.views.decorators.csrf import csrf_exempt
 
 from .forms import RegisterForm
 
@@ -62,7 +66,6 @@ def tidy_tree(request: HttpRequest) -> HttpResponse:
     - Client handles all interactions + persistence via localStorage.
     - Later we can switch to a REST endpoint without touching the UI.
     """
-    # Example seed can be toggled with ?demo=1 to showcase a deeper tree.
     seed = None
     if request.GET.get("demo") == "1":
         seed = {
@@ -84,6 +87,60 @@ def tidy_tree(request: HttpRequest) -> HttpResponse:
 
     ctx = {"seed_json": json.dumps(seed) if seed else ""}
     return render(request, 'workspace/tidy_tree.html', ctx)
+
+
+# ---------- NEW: Mind map page + lightweight API ----------
+
+@login_required
+def mind_map(request: HttpRequest) -> HttpResponse:
+    """
+    Mind map (force-directed) view.
+    board_id может быть любым строковым идентификатором (uuid, timestamp и т.п.).
+    """
+    board_raw = request.GET.get("board", "").strip()
+    board_id = board_raw or "1"  # строка, не приводим к int
+    ctx = {"board_id": board_id}
+    return render(request, "workspace/mindmap.html", ctx)
+
+
+@login_required
+@require_GET
+def api_board_tree(request: HttpRequest, board_id: str) -> JsonResponse:
+    """
+    Возвращает плоский список узлов для mind map:
+    [{id, title, parent_id, x, y}, ...]
+    Сейчас — мок. Позже подключишься к БД.
+    """
+    # board_id доступен как строка; при необходимости можно использовать его для выбора данных.
+    sample = [
+        {"id": 1, "title": "Root topic", "parent_id": None, "x": 0,   "y": 0},
+        {"id": 2, "title": "Idea A",    "parent_id": 1,    "x": 220, "y": -20},
+        {"id": 3, "title": "Idea B",    "parent_id": 1,    "x": -220,"y":  40},
+        {"id": 4, "title": "Sub-idea",  "parent_id": 2,    "x": 360, "y": -40},
+    ]
+    return JsonResponse(sample, safe=False)
+
+
+@login_required
+@csrf_exempt   # упростим первый шаг; если хочешь CSRF — снимай и добавь заголовок X-CSRFToken в fetch
+@require_POST
+def api_save_node_pos(request: HttpRequest) -> JsonResponse:
+    """
+    Сохраняет координаты узла после перетаскивания.
+    Expect JSON: {id, x, y}
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+        node_id = payload.get("id")
+        x = float(payload.get("x"))
+        y = float(payload.get("y"))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON")
+
+    # TODO: когда подключишься к БД:
+    # Task.objects.filter(pk=node_id).update(x=x, y=y)
+
+    return JsonResponse({"ok": True, "id": node_id, "x": x, "y": y})
 
 
 @require_http_methods(["GET", "POST"])
