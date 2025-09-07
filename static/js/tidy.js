@@ -20,8 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const okBtn   = document.getElementById('okBtn');
   const cancelBtn = document.getElementById('cancelBtn');
 
-  // ==== spacing (чуть больше по горизонтали и вертикали)
-  const NODE = { w: 280, h: 90, vgap: 56, hgap: 140, pad: 14 };
+  // ==== improved spacing for better readability
+  const NODE = { w: 300, h: 100, vgap: 80, hgap: 200, pad: 16 };
   const DUR  = 260;
 
   // ===== storage
@@ -153,12 +153,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function findWithParent(id){ for(const r of store.forest){ const f=dfs(r,null,id); if(f) return f; } return null; }
   function walk(fn){ for(const r of store.forest)(function rec(n){ fn(n,r); (n.children||[]).forEach(rec); })(r); }
 
-  // новый корень ставим справа от всех
+  // Position new root trees to the right with proper spacing
   function nextRootPosition(){
-    if(store.forest.length===0) return {tx:0, ty:0};
-    let maxTx=0;
-    store.forest.forEach(r=>{ maxTx=Math.max(maxTx, r.tx||0); });
-    return {tx:maxTx + NODE.w + 420, ty:0};
+    if(store.forest.length===0) return {tx:NODE.w, ty:0};
+    let maxTx = -Infinity;
+    store.forest.forEach(r=>{ 
+      const rootTx = (r.tx || 0);
+      maxTx = Math.max(maxTx, rootTx); 
+    });
+    return {tx: maxTx + NODE.w + 800, ty: 0};
   }
 
   function createTree(){
@@ -168,7 +171,16 @@ document.addEventListener('DOMContentLoaded', () => {
     store.forest.push(root); save(); render();
     openEditor(root.id, root);
   }
-  function addChild(id){ const f=findWithParent(id); if(!f) return; const n={id:uid(),title:'',desc:'',due:'',done:false,collapsed:false,children:[]}; f.node.children.push(n); f.node.collapsed=false; save(); render(); openEditor(n.id,n); }
+  function addChild(id){ 
+    const f=findWithParent(id); 
+    if(!f) return; 
+    const n={id:uid(),title:'',desc:'',due:'',done:false,collapsed:false,children:[]}; 
+    f.node.children.push(n); 
+    f.node.collapsed=false; 
+    save(); 
+    render();
+    openEditor(n.id,n); 
+  }
   function removeNode(id){
     const f=findWithParent(id); if(!f) return;
     if(!f.parent) store.forest = store.forest.filter(r=>r.id!==id); else f.parent.children = f.parent.children.filter(x=>x.id!==id);
@@ -195,22 +207,63 @@ document.addEventListener('DOMContentLoaded', () => {
 
     return store.forest.map(root => {
       const h = d3.hierarchy(root, d => (d.collapsed ? [] : d.children));
-      const sep=(a,b)=> (a.parent===b.parent?1.3:2.2);
+      const sep=(a,b)=> (a.parent===b.parent ? 1.8 : 3.2);
 
       if(radial){
+        const radius = Math.min(stage.clientWidth, stage.clientHeight)/2 - 150;
         (layout==='rtree'? d3.tree(): d3.cluster())
-          .size([2*Math.PI, Math.min(stage.clientWidth, stage.clientHeight)/2 - 220])
+          .size([2*Math.PI, radius])
           .separation(sep)(h);
       } else {
         (layout==='tree'? d3.tree(): d3.cluster())
           .nodeSize([NODE.h+NODE.vgap, NODE.w+NODE.hgap])
           .separation(sep)(h);
+        
+        // Center root node and fix positioning
+        const descendants = h.descendants();
+        const root = descendants[0];
+        
+        // Center the root at origin
+        if (root) {
+          const rootOffset = root.x;
+          descendants.forEach(d => {
+            d.x -= rootOffset; // Center tree around root
+          });
+        }
+        
+        // Prevent sibling overlap
+        const levels = {};
+        descendants.forEach(d => {
+          if (!levels[d.depth]) levels[d.depth] = [];
+          levels[d.depth].push(d);
+        });
+        
+        Object.values(levels).forEach(levelNodes => {
+          if (levelNodes.length > 1) {
+            levelNodes.sort((a, b) => a.x - b.x);
+            const minGap = NODE.h + 40;
+            for (let i = 1; i < levelNodes.length; i++) {
+              const prev = levelNodes[i - 1];
+              const curr = levelNodes[i];
+              if (Math.abs(curr.x - prev.x) < minGap) {
+                curr.x = prev.x + (curr.x >= prev.x ? minGap : -minGap);
+              }
+            }
+          }
+        });
       }
 
-      // базовые локальные координаты (только переносим в пиксели)
+      // Convert to pixel coordinates with proper centering
       h.descendants().forEach(d=>{
-        if(radial){ const ang=d.x-Math.PI/2, r=d.y; d._lx=(cx+Math.cos(ang)*r); d._ly=(cy+Math.sin(ang)*r); }
-        else { d._lx=Math.max(24,d.y); d._ly=Math.max(24,d.x); }
+        if(radial){ 
+          const ang = d.x - Math.PI/2;
+          const r = d.y;
+          d._lx = cx + Math.cos(ang) * r;
+          d._ly = cy + Math.sin(ang) * r;
+        } else { 
+          d._lx = Math.max(NODE.pad, d.y);
+          d._ly = d.x + cy; // Center vertically in viewport
+        }
       });
 
       // ВАЖНО: никаких ручных push-down/anti-collision — tidy уже развёл уровни.
@@ -218,21 +271,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // ===== Drag корней — перетаскиваем целое дерево
+  // ===== Enhanced drag for entire trees with smooth movement
   const dragRoot = d3.drag()
     .on('start', function(event, h){
       event.sourceEvent.stopPropagation();
-      d3.select(this).classed('dragging', true);
-      h.data._drag={sx:h.data.tx||0, sy:h.data.ty||0};
+      const selection = d3.select(this);
+      selection.classed('dragging', true).style('cursor', 'grabbing');
+      h.data._drag = {
+        sx: h.data.tx || 0, 
+        sy: h.data.ty || 0,
+        startX: event.x,
+        startY: event.y
+      };
+      // Bring to front
+      this.parentNode.appendChild(this);
     })
     .on('drag', function(event, h){
-      h.data.tx = (h.data._drag?.sx || 0) + event.dx;
-      h.data.ty = (h.data._drag?.sy || 0) + event.dy;
+      const dx = event.x - h.data._drag.startX;
+      const dy = event.y - h.data._drag.startY;
+      h.data.tx = h.data._drag.sx + dx;
+      h.data.ty = h.data._drag.sy + dy;
       d3.select(this).attr('transform', `translate(${h.data.tx},${h.data.ty})`);
     })
     .on('end', function(event, h){
-      h.data._drag=null;
-      d3.select(this).classed('dragging', false);
+      h.data._drag = null;
+      d3.select(this).classed('dragging', false).style('cursor', 'grab');
       save();
     });
 
@@ -278,24 +341,27 @@ document.addEventListener('DOMContentLoaded', () => {
         .attr('class', d => `node state-${stateOf(d.data)} ${d.data.done?'done':''}`);
 
       enterN.append('rect').attr('class','card')
-        .attr('width',NODE.w).attr('height',NODE.h).attr('rx',16).attr('ry',16);
+        .attr('width',NODE.w).attr('height',NODE.h).attr('rx',18).attr('ry',18);
 
-      enterN.append('text').attr('class','caret').attr('x',NODE.pad+18).attr('y',NODE.h/2-14)
+      enterN.append('text').attr('class','caret').attr('x',NODE.pad+20).attr('y',NODE.h/2-12)
         .text(d => d.data.collapsed ? '▸' : (d.children?.length ? '▾' : '·'))
+        .style('cursor', 'pointer')
         .on('click',(e,d)=>{ toggleCollapse(d.data.id); e.stopPropagation(); });
 
-      enterN.append('text').attr('class','tick').attr('x',NODE.pad+2).attr('y',NODE.h/2-12)
-        .text(d => d.data.done ? '✓' : '✗')
+      enterN.append('text').attr('class','tick').attr('x',NODE.pad+2).attr('y',NODE.h/2-10)
+        .text(d => d.data.done ? '✓' : '○')
+        .style('cursor', 'pointer')
         .on('click',(e,d)=>{ toggleDone(d.data.id); e.stopPropagation(); });
 
-      enterN.append('text').attr('class','title').attr('x',NODE.pad+36).attr('y',NODE.h/2-8)
+      enterN.append('text').attr('class','title').attr('x',NODE.pad+40).attr('y',NODE.h/2-6)
         .text(d => d.data.title || 'Untitled')
+        .style('cursor', 'pointer')
         .on('dblclick',(e,d)=>{ openEditor(d.data.id, d.data); e.stopPropagation(); });
 
-      enterN.append('text').attr('class','desc').attr('x',NODE.pad+36).attr('y',NODE.h/2+14)
-        .text(d => short(d.data.desc||'', 56));
+      enterN.append('text').attr('class','desc').attr('x',NODE.pad+40).attr('y',NODE.h/2+16)
+        .text(d => short(d.data.desc||'', 60));
 
-      enterN.append('foreignObject').attr('x',NODE.w-126).attr('y',10).attr('width',120).attr('height',28)
+      enterN.append('foreignObject').attr('x',NODE.w-130).attr('y',12).attr('width',124).attr('height',30)
         .html(d => `<div xmlns="http://www.w3.org/1999/xhtml" class="pill ${stateOf(d.data)}">${d.data.due?`due ${d.data.due}`:'no deadline'}</div>`);
 
       enterN.append('foreignObject').attr('x',NODE.w-150).attr('y',NODE.h-34).attr('width',146).attr('height',28)
@@ -303,22 +369,40 @@ document.addEventListener('DOMContentLoaded', () => {
           <button class="btnpill add"  title="Add child">＋</button>
           <button class="btnpill edit" title="Edit">✎</button>
           <button class="btnpill danger del" title="Delete">🗑</button>
-        </div>`)
-        .on('click',(e,d)=>{
-          const t=e.target;
-          if(t.classList.contains('add'))  addChild(d.data.id);
-          if(t.classList.contains('edit')) openEditor(d.data.id,d.data);
-          if(t.classList.contains('del'))  removeNode(d.data.id);
+        </div>`);
+      
+      // Fix action button events
+      enterN.select('foreignObject').selectAll('.btnpill')
+        .on('click', function(e, d) {
           e.stopPropagation();
+          const action = this.classList.contains('add') ? 'add' : 
+                        this.classList.contains('edit') ? 'edit' : 'del';
+          if(action === 'add') addChild(d.data.id);
+          else if(action === 'edit') openEditor(d.data.id, d.data);
+          else if(action === 'del') removeNode(d.data.id);
         });
 
       function translate(d){ return `translate(${d._lx},${d._ly})`; }
       nodeSel.merge(enterN).transition().duration(DUR)
         .attr('class', d => `node state-${stateOf(d.data)} ${d.data.done?'done':''}`)
         .attr('transform', translate);
-      nodeSel.merge(enterN).select('text.tick').text(d => d.data.done ? '✓' : '✗');
-      nodeSel.merge(enterN).select('text.title').text(d => d.data.title || 'Untitled');
-      nodeSel.merge(enterN).select('text.desc').text(d => short(d.data.desc||'', 56));
+      // Update existing nodes
+      const allNodes = nodeSel.merge(enterN);
+      allNodes.select('text.tick').text(d => d.data.done ? '✓' : '○');
+      allNodes.select('text.title').text(d => d.data.title || 'Untitled');
+      allNodes.select('text.desc').text(d => short(d.data.desc||'', 60));
+      
+      // Re-bind action button events for all nodes
+      allNodes.select('foreignObject').selectAll('.btnpill')
+        .on('click', function(e, d) {
+          e.stopPropagation();
+          const action = this.classList.contains('add') ? 'add' : 
+                        this.classList.contains('edit') ? 'edit' : 'del';
+          if(action === 'add') addChild(d.data.id);
+          else if(action === 'edit') openEditor(d.data.id, d.data);
+          else if(action === 'del') removeNode(d.data.id);
+        });
+      
       nodeSel.exit().remove();
     });
 
@@ -335,7 +419,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if(layoutForm){
     for(const i of layoutForm.querySelectorAll('input[name="layout"]')) i.checked = (i.value === (store.layout||'tree'));
-    layoutForm.addEventListener('change',()=>{ store.layout=String(new FormData(layoutForm).get('layout')||'tree'); save(); render(); });
+    layoutForm.addEventListener('change',()=>{ 
+      const newLayout = String(new FormData(layoutForm).get('layout')||'tree');
+      if (newLayout !== store.layout) {
+        store.layout = newLayout; 
+        save(); 
+        // Smooth transition between layouts
+        const duration = 800;
+        svg.selectAll('.rootG').transition().duration(duration);
+        setTimeout(() => render(), 50);
+      }
+    });
   }
 
   // defs — мягкая заливка карточек
