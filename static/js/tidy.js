@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const svg   = d3.select('#svg');
   const stage = document.getElementById('stage');
 
-  // Сцена
+  // Scene container for all tree elements
   const worldG = svg.append('g');
   const rootsG = worldG.append('g');
 
@@ -34,10 +34,46 @@ document.addEventListener('DOMContentLoaded', () => {
     `todo.tidyTree.${BOARD_ID}`
   ];
 
-  const uid   = () => (Date.now().toString(36)+Math.random().toString(36).slice(2,7));
-  const short = (s,n) => (s && s.length>n ? s.slice(0,n-1)+'…' : (s||''));
-  const todayISO = () => { const d=new Date(); d.setHours(0,0,0,0); return d.toISOString().slice(0,10); };
-  function stateOf(n){ if(n.done) return 'done'; if(n.due){ const d=new Date(n.due); d.setHours(0,0,0,0); if(d < new Date(todayISO())) return 'overdue'; } return 'pending'; }
+  // Authorization check for user actions
+  const isAuthorized = () => {
+    // Basic client-side check - in production, validate server-side
+    return document.body.dataset.userAuth === 'true' || localStorage.getItem('userSession');
+  };
+
+  // Generate unique ID with better entropy
+  const uid = () => {
+    if (crypto && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  };
+  
+  const short = (s, n) => {
+    if (!s) return '';
+    return s.length > n ? s.slice(0, n-1) + '…' : s;
+  };
+  
+  // Cache today's date to avoid repeated Date object creation
+  let cachedToday = null;
+  let lastDateCheck = 0;
+  const todayISO = () => {
+    if (!cachedToday || Date.now() - lastDateCheck > 60000) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      cachedToday = d.toISOString().slice(0, 10);
+      lastDateCheck = Date.now();
+    }
+    return cachedToday;
+  };
+  
+  function stateOf(n) {
+    if (n.done) return 'done';
+    if (n.due) {
+      const dueISO = new Date(n.due).toISOString().slice(0, 10);
+      if (dueISO < todayISO()) return 'overdue';
+    }
+    return 'pending';
+  }
 
   function initNode(n,isRoot=false){
     n.id = n.id || uid();
@@ -54,22 +90,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function loadRaw(key){
     try{
-      const raw = localStorage.getItem(key); if(!raw) return null;
-      const o = JSON.parse(raw); if(!o || !Array.isArray(o.forest)) return null;
+      const raw = localStorage.getItem(key); 
+      if(!raw) return null;
+      const o = JSON.parse(raw); 
+      if(!o || !Array.isArray(o.forest)) return null;
       o.layout = o.layout || 'tree';
       o.forest.forEach(r=>initNode(r,true));
       return o;
-    }catch{ return null; }
+    }catch(e){ 
+      console.warn('Failed to load data from localStorage:', e);
+      return null; 
+    }
   }
+  
   function loadSeed(){
     try{
-      const tag=document.getElementById('seed-data'), raw=tag?.textContent?.trim();
+      const tag=document.getElementById('seed-data');
+      const raw=tag?.textContent?.trim();
       if(!raw) return null;
       const seed=JSON.parse(raw);
-      if(Array.isArray(seed)){ seed.forEach(r=>initNode(r,true)); return {forest:seed, layout:'tree'}; }
-      if(seed && Array.isArray(seed.forest)){ seed.forest.forEach(r=>initNode(r,true)); seed.layout=seed.layout||'tree'; return seed; }
+      
+      if(Array.isArray(seed)){ 
+        seed.forEach(r=>initNode(r,true)); 
+        return {forest:seed, layout:'tree'}; 
+      }
+      
+      if(seed && Array.isArray(seed.forest)){ 
+        seed.forest.forEach(r=>initNode(r,true)); 
+        seed.layout=seed.layout||'tree'; 
+        return seed; 
+      }
+      
       return null;
-    }catch{ return null; }
+    }catch(e){ 
+      console.warn('Failed to load seed data:', e);
+      return null; 
+    }
   }
   function load(){
     let o=loadRaw(PRIMARY_KEY); if(o) return o;
@@ -89,61 +145,171 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ev.target.tagName === 'svg') ev.preventDefault();
   });
 
-  // ===== Editor
+  // ===== Editor - Create elements once for better performance
   const editor = document.getElementById('editor');
-  editor.innerHTML = `
-    <label for="editorInput">Title</label>
-    <input id="editorInput" placeholder="e.g., Prepare quarterly report">
-    <label for="editorDesc">Description</label>
-    <textarea id="editorDesc" placeholder="Optional details…"></textarea>
-    <label for="editorDue">Deadline</label>
-    <div style="display:flex;gap:8px;align-items:center">
-      <input id="editorDue" placeholder="yyyy-mm-dd" readonly>
-      <button id="openCal" class="btn small">📅</button>
-      <button id="clearDue" class="btn ghost small">Clear</button>
-    </div>
-    <div class="editor-actions">
-      <button id="editorSave" class="btn primary">Save</button>
-      <button id="editorCancel" class="btn ghost">Cancel</button>
-    </div>`;
-  const editorTitle = editor.querySelector('#editorInput');
-  const editorDesc  = editor.querySelector('#editorDesc');
-  const editorDue   = editor.querySelector('#editorDue');
-  editor.querySelector('#openCal').addEventListener('click',()=>openPicker({ initial: editorDue.value || todayISO(), onSelect: iso => editorDue.value=iso }));
-  editor.querySelector('#clearDue').addEventListener('click',()=> editorDue.value='');
+  if (!editor) {
+    console.warn('Editor element not found');
+  } else {
+    editor.innerHTML = `
+      <label for="editorInput">Title</label>
+      <input id="editorInput" placeholder="e.g., Prepare quarterly report">
+      <label for="editorDesc">Description</label>
+      <textarea id="editorDesc" placeholder="Optional details…"></textarea>
+      <label for="editorDue">Deadline</label>
+      <div class="editor-date-controls">
+        <input id="editorDue" placeholder="yyyy-mm-dd" readonly>
+        <button id="openCal" class="btn small">📅</button>
+        <button id="clearDue" class="btn ghost small">Clear</button>
+      </div>
+      <div class="editor-actions">
+        <button id="editorSave" class="btn primary">Save</button>
+        <button id="editorCancel" class="btn ghost">Cancel</button>
+      </div>`;
+  }
+  
+  const editorTitle = editor?.querySelector('#editorInput');
+  const editorDesc  = editor?.querySelector('#editorDesc');
+  const editorDue   = editor?.querySelector('#editorDue');
+  
+  editor?.querySelector('#openCal')?.addEventListener('click',()=>{
+    if(!isAuthorized()) return;
+    openPicker({ initial: editorDue.value || todayISO(), onSelect: iso => editorDue.value=iso });
+  });
+  editor?.querySelector('#clearDue')?.addEventListener('click',()=>{
+    if(!isAuthorized()) return;
+    editorDue.value='';
+  });
+  
   let editingId=null, cancelRemovesId=null;
   function openEditor(id,node){
+    if(!isAuthorized()) return;
+    if(!editor || !editorTitle) return;
+    
     editingId=id;
     cancelRemovesId = (node && !node.title && !node.desc && !node.children?.length) ? id : null;
     editor.hidden=false;
     editorTitle.value=node?.title||'';
     editorDesc.value =node?.desc ||'';
     editorDue.value  =node?.due  ||'';
-    setTimeout(()=>editorTitle.focus(),0);
+    setTimeout(()=>editorTitle?.focus(),0);
   }
-  function closeEditor(){ editor.hidden=true; editingId=null; cancelRemovesId=null; }
-  editor.querySelector('#editorSave').onclick = ()=>{ if(!editingId) return; rename(editingId, editorTitle.value, editorDesc.value, editorDue.value); closeEditor(); };
-  editor.querySelector('#editorCancel').onclick= ()=>{ if(cancelRemovesId) removeNode(cancelRemovesId); closeEditor(); };
-  editor.addEventListener('keydown',e=>{ if(e.key==='Escape') editor.querySelector('#editorCancel').click(); if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) editor.querySelector('#editorSave').click(); });
+  
+  function closeEditor(){ 
+    if(editor) editor.hidden=true; 
+    editingId=null; 
+    cancelRemovesId=null; 
+  }
+  
+  editor?.querySelector('#editorSave')?.addEventListener('click', ()=>{ 
+    if(!isAuthorized() || !editingId) return; 
+    rename(editingId, editorTitle.value, editorDesc.value, editorDue.value); 
+    closeEditor(); 
+  });
+  
+  editor?.querySelector('#editorCancel')?.addEventListener('click', ()=>{ 
+    if(!isAuthorized()) return;
+    if(cancelRemovesId) removeNode(cancelRemovesId); 
+    closeEditor(); 
+  });
+  
+  editor?.addEventListener('keydown',e=>{ 
+    if(!isAuthorized()) return;
+    if(e.key==='Escape') editor.querySelector('#editorCancel')?.click(); 
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) editor.querySelector('#editorSave')?.click(); 
+  });
 
   // ===== Calendar
   let selISO=null, viewY=0, viewM=0, pickCb=null;
-  const wd=['Mo','Tu','We','Th','Fr','Sa','Su'];
+  const weekDays=['Mo','Tu','We','Th','Fr','Sa','Su'];
+  
   function drawCal(){
+    if(!calGrid || !calTitle) return;
+    
     calGrid.innerHTML='';
-    wd.forEach(w=>{ const d=document.createElement('div'); d.className='cal-wd'; d.textContent=w; calGrid.appendChild(d); });
-    const first=new Date(viewY,viewM,1), start=(first.getDay()+6)%7, days=new Date(viewY,viewM+1,0).getDate();
+    weekDays.forEach(w=>{ 
+      const d=document.createElement('div'); 
+      d.className='cal-wd'; 
+      d.textContent=w; 
+      calGrid.appendChild(d); 
+    });
+    
+    const first=new Date(viewY,viewM,1);
+    const start=(first.getDay()+6)%7;
+    const days=new Date(viewY,viewM+1,0).getDate();
+    const baseDate = new Date(viewY, viewM, 1);
+    
     calTitle.textContent=first.toLocaleString('en-GB',{month:'long',year:'numeric'});
-    for(let i=0;i<start;i++){ const f=document.createElement('div'); f.className='cal-day out'; calGrid.appendChild(f); }
-    for(let d=1; d<=days; d++){ const iso=new Date(viewY,viewM,d).toISOString().slice(0,10); const el=document.createElement('div'); el.className='cal-day'; el.textContent=d; if(iso===selISO) el.classList.add('sel'); el.onclick=()=>{ selISO=iso; drawCal(); }; calGrid.appendChild(el); }
+    
+    for(let i=0;i<start;i++){ 
+      const f=document.createElement('div'); 
+      f.className='cal-day out'; 
+      calGrid.appendChild(f); 
+    }
+    
+    for(let d=1; d<=days; d++){ 
+      baseDate.setDate(d);
+      const iso = baseDate.toISOString().slice(0,10);
+      const el=document.createElement('div'); 
+      el.className='cal-day'; 
+      el.textContent=d; 
+      if(iso===selISO) el.classList.add('sel'); 
+      el.onclick=()=>{ 
+        if(!isAuthorized()) return;
+        selISO=iso; 
+        drawCal(); 
+      }; 
+      calGrid.appendChild(el); 
+    }
   }
-  function openPicker({initial,onSelect}){ selISO=initial; const dt=new Date(initial||todayISO()); viewY=dt.getFullYear(); viewM=dt.getMonth(); pickCb=onSelect; drawCal(); modal.style.display='flex'; modal.setAttribute('aria-hidden','false'); }
-  function closePicker(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); }
-  prevM.onclick=()=>{ viewM--; if(viewM<0){viewM=11; viewY--; } drawCal(); };
-  nextM.onclick=()=>{ viewM++; if(viewM>11){viewM=0; viewY++; } drawCal(); };
-  okBtn.onclick =()=>{ if(pickCb) pickCb(selISO||todayISO()); closePicker(); };
-  cancelBtn.onclick=closePicker;
-  modal.addEventListener('click',e=>{ if(e.target===modal) closePicker(); });
+  function openPicker({initial,onSelect}){ 
+    if(!isAuthorized() || !modal) return;
+    
+    selISO=initial; 
+    const dt=new Date(initial||todayISO()); 
+    viewY=dt.getFullYear(); 
+    viewM=dt.getMonth(); 
+    pickCb=onSelect; 
+    drawCal(); 
+    modal.style.display='flex'; 
+    modal.setAttribute('aria-hidden','false'); 
+  }
+  
+  function closePicker(){ 
+    if(modal) {
+      modal.style.display='none'; 
+      modal.setAttribute('aria-hidden','true'); 
+    }
+  }
+  
+  prevM?.addEventListener('click', ()=>{ 
+    if(!isAuthorized()) return;
+    viewM--; 
+    if(viewM<0){viewM=11; viewY--; } 
+    drawCal(); 
+  });
+  
+  nextM?.addEventListener('click', ()=>{ 
+    if(!isAuthorized()) return;
+    viewM++; 
+    if(viewM>11){viewM=0; viewY++; } 
+    drawCal(); 
+  });
+  
+  okBtn?.addEventListener('click', ()=>{ 
+    if(!isAuthorized()) return;
+    if(pickCb) pickCb(selISO||todayISO()); 
+    closePicker(); 
+  });
+  
+  cancelBtn?.addEventListener('click', ()=>{
+    if(!isAuthorized()) return;
+    closePicker();
+  });
+  
+  modal?.addEventListener('click',e=>{ 
+    if(!isAuthorized()) return;
+    if(e.target===modal) closePicker(); 
+  });
 
   // ===== Data ops
   function dfs(node,parent,id){ if(node.id===id) return {node,parent,root:getRoot(node)}; for(const c of node.children||[]){ const r=dfs(c,node,id); if(r) return r; } return null; }
@@ -156,39 +322,102 @@ document.addEventListener('DOMContentLoaded', () => {
   // Position new root trees to the right with proper spacing
   function nextRootPosition(){
     if(store.forest.length===0) return {tx:NODE.w, ty:0};
+    
     let maxTx = -Infinity;
-    store.forest.forEach(r=>{ 
+    for(const r of store.forest) {
       const rootTx = (r.tx || 0);
-      maxTx = Math.max(maxTx, rootTx); 
-    });
-    return {tx: maxTx + NODE.w + 800, ty: 0};
+      if(rootTx > maxTx) maxTx = rootTx;
+    }
+    
+    const spacing = Math.min(800, stage?.clientWidth * 0.3 || 400);
+    return {tx: maxTx + NODE.w + spacing, ty: 0};
   }
 
   function createTree(){
+    if(!isAuthorized()) return;
+    
     if(searchEl){ searchEl.value=''; query=''; }
     const pos = nextRootPosition();
     const root = { id:uid(), title:'', desc:'', due:'', done:false, collapsed:false, children:[], tx:pos.tx, ty:pos.ty };
-    store.forest.push(root); save(); render();
-    openEditor(root.id, root);
-  }
-  function addChild(id){ 
-    const f=findWithParent(id); 
-    if(!f) return; 
-    const n={id:uid(),title:'',desc:'',due:'',done:false,collapsed:false,children:[]}; 
-    f.node.children.push(n); 
-    f.node.collapsed=false; 
+    store.forest.push(root); 
     save(); 
     render();
-    openEditor(n.id,n); 
+    openEditor(root.id, root);
   }
-  function removeNode(id){
-    const f=findWithParent(id); if(!f) return;
-    if(!f.parent) store.forest = store.forest.filter(r=>r.id!==id); else f.parent.children = f.parent.children.filter(x=>x.id!==id);
-    save(); render();
+  function addChild(id) {
+    if(!isAuthorized()) return;
+    
+    const f = findWithParent(id);
+    if (!f || !f.node) return;
+    
+    const n = {
+      id: uid(),
+      title: '',
+      desc: '',
+      due: '',
+      done: false,
+      collapsed: false,
+      children: []
+    };
+    
+    f.node.children.push(n);
+    f.node.collapsed = false;
+    save();
+    render();
+    openEditor(n.id, n);
   }
-  function toggleDone(id){ const f=findWithParent(id); if(!f) return; f.node.done=!f.node.done; save(); render(); }
-  function toggleCollapse(id){ const f=findWithParent(id); if(!f) return; f.node.collapsed=!f.node.collapsed; save(); render(); }
-  function rename(id,title,desc,due){ const f=findWithParent(id); if(!f) return; f.node.title=(String(title??'').trim()||'Untitled'); f.node.desc=String(desc??'').trim(); f.node.due=String(due??'').trim(); save(); render(); }
+  function removeNode(id) {
+    if(!isAuthorized()) return;
+    
+    const f = findWithParent(id);
+    if (!f || !f.node) return;
+    
+    if (!f.parent) {
+      store.forest = store.forest.filter(r => r.id !== id);
+    } else if (Array.isArray(f.parent.children)) {
+      f.parent.children = f.parent.children.filter(x => x.id !== id);
+    }
+    
+    save();
+    render();
+  }
+  
+  // Debounced save/render for better performance
+  let saveTimeout = null;
+  function debouncedSaveRender() {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      save();
+      render();
+    }, 100);
+  }
+  
+  function toggleDone(id){ 
+    if(!isAuthorized()) return;
+    const f=findWithParent(id); 
+    if(!f) return; 
+    f.node.done=!f.node.done; 
+    debouncedSaveRender();
+  }
+  
+  function toggleCollapse(id){ 
+    if(!isAuthorized()) return;
+    const f=findWithParent(id); 
+    if(!f) return; 
+    f.node.collapsed=!f.node.collapsed; 
+    debouncedSaveRender();
+  }
+  
+  function rename(id,title,desc,due){ 
+    if(!isAuthorized()) return;
+    const f=findWithParent(id); 
+    if(!f) return; 
+    f.node.title=(String(title??'').trim()||'Untitled'); 
+    f.node.desc=String(desc??'').trim(); 
+    f.node.due=String(due??'').trim(); 
+    save(); 
+    render(); 
+  }
 
   // ===== Filter
   let query='';
@@ -210,10 +439,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const sep=(a,b)=> (a.parent===b.parent ? 1.8 : 3.2);
 
       if(radial){
-        const radius = Math.min(stage.clientWidth, stage.clientHeight)/2 - 150;
+        const radius = Math.min(stage.clientWidth, stage.clientHeight)/2 - 200;
         (layout==='rtree'? d3.tree(): d3.cluster())
           .size([2*Math.PI, radius])
-          .separation(sep)(h);
+          .separation((a,b) => (a.parent === b.parent ? 2.5 : 4.0))(h);
       } else {
         (layout==='tree'? d3.tree(): d3.cluster())
           .nodeSize([NODE.h+NODE.vgap, NODE.w+NODE.hgap])
@@ -231,23 +460,29 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         }
         
-        // Prevent sibling overlap
-        const levels = {};
+        // Prevent sibling overlap with single-pass algorithm
+        const levels = new Map();
         descendants.forEach(d => {
-          if (!levels[d.depth]) levels[d.depth] = [];
-          levels[d.depth].push(d);
+          if (!levels.has(d.depth)) levels.set(d.depth, []);
+          levels.get(d.depth).push(d);
         });
         
-        Object.values(levels).forEach(levelNodes => {
+        levels.forEach(levelNodes => {
           if (levelNodes.length > 1) {
             levelNodes.sort((a, b) => a.x - b.x);
             const minGap = NODE.h + 40;
+            let cumulativeOffset = 0;
+            
             for (let i = 1; i < levelNodes.length; i++) {
               const prev = levelNodes[i - 1];
               const curr = levelNodes[i];
-              if (Math.abs(curr.x - prev.x) < minGap) {
-                curr.x = prev.x + (curr.x >= prev.x ? minGap : -minGap);
+              const gap = curr.x - prev.x;
+              
+              if (gap < minGap) {
+                cumulativeOffset += minGap - gap;
               }
+              
+              curr.x += cumulativeOffset;
             }
           }
         });
@@ -257,9 +492,9 @@ document.addEventListener('DOMContentLoaded', () => {
       h.descendants().forEach(d=>{
         if(radial){ 
           const ang = d.x - Math.PI/2;
-          const r = d.y;
-          d._lx = cx + Math.cos(ang) * r;
-          d._ly = cy + Math.sin(ang) * r;
+          const r = Math.max(80, d.y); // Minimum radius to prevent overlap
+          d._lx = cx + Math.cos(ang) * r - NODE.w/2;
+          d._ly = cy + Math.sin(ang) * r - NODE.h/2;
         } else { 
           d._lx = Math.max(NODE.pad, d.y);
           d._ly = d.x + cy; // Center vertically in viewport
@@ -299,7 +534,20 @@ document.addEventListener('DOMContentLoaded', () => {
       save();
     });
 
-  function updateStats(){ let total=0,done=0; walk(n=>{ total++; if(n.done) done++; }); const el=document.getElementById('stats'); if(el) el.textContent=`${done}/${total} done`; }
+  function updateStats() {
+    let total = 0;
+    let done = 0;
+    
+    walk(n => {
+      total++;
+      if (n.done) done++;
+    });
+    
+    const el = document.getElementById('stats');
+    if (el) {
+      el.textContent = `${done}/${total} done`;
+    }
+  }
 
   function render(){
     applyFilter();
@@ -346,17 +594,39 @@ document.addEventListener('DOMContentLoaded', () => {
       enterN.append('text').attr('class','caret').attr('x',NODE.pad+20).attr('y',NODE.h/2-12)
         .text(d => d.data.collapsed ? '▸' : (d.children?.length ? '▾' : '·'))
         .style('cursor', 'pointer')
-        .on('click',(e,d)=>{ toggleCollapse(d.data.id); e.stopPropagation(); });
+        .on('click',(e,d)=>{ 
+          if(!isAuthorized()) return;
+          toggleCollapse(d.data.id); 
+          e.stopPropagation(); 
+        });
 
-      enterN.append('text').attr('class','tick').attr('x',NODE.pad+2).attr('y',NODE.h/2-10)
-        .text(d => d.data.done ? '✓' : '○')
+      enterN.append('circle').attr('class','tick-circle')
+        .attr('cx', NODE.pad+12).attr('cy', NODE.h/2-8).attr('r', 8)
         .style('cursor', 'pointer')
-        .on('click',(e,d)=>{ toggleDone(d.data.id); e.stopPropagation(); });
+        .on('click',(e,d)=>{ 
+          e.stopPropagation(); 
+          if(!isAuthorized()) return;
+          toggleDone(d.data.id); 
+        });
+      
+      enterN.append('text').attr('class','tick').attr('x',NODE.pad+12).attr('y',NODE.h/2-4)
+        .text(d => d.data.done ? '✓' : '')
+        .style('cursor', 'pointer')
+        .style('text-anchor', 'middle')
+        .on('click',(e,d)=>{ 
+          e.stopPropagation(); 
+          if(!isAuthorized()) return;
+          toggleDone(d.data.id); 
+        });
 
       enterN.append('text').attr('class','title').attr('x',NODE.pad+40).attr('y',NODE.h/2-6)
         .text(d => d.data.title || 'Untitled')
         .style('cursor', 'pointer')
-        .on('dblclick',(e,d)=>{ openEditor(d.data.id, d.data); e.stopPropagation(); });
+        .on('dblclick',(e,d)=>{ 
+          if(!isAuthorized()) return;
+          openEditor(d.data.id, d.data); 
+          e.stopPropagation(); 
+        });
 
       enterN.append('text').attr('class','desc').attr('x',NODE.pad+40).attr('y',NODE.h/2+16)
         .text(d => short(d.data.desc||'', 60));
@@ -364,44 +634,72 @@ document.addEventListener('DOMContentLoaded', () => {
       enterN.append('foreignObject').attr('x',NODE.w-130).attr('y',12).attr('width',124).attr('height',30)
         .html(d => `<div xmlns="http://www.w3.org/1999/xhtml" class="pill ${stateOf(d.data)}">${d.data.due?`due ${d.data.due}`:'no deadline'}</div>`);
 
-      enterN.append('foreignObject').attr('x',NODE.w-150).attr('y',NODE.h-34).attr('width',146).attr('height',28)
-        .html(()=>`<div xmlns="http://www.w3.org/1999/xhtml" class="actions-mini">
-          <button class="btnpill add"  title="Add child">＋</button>
-          <button class="btnpill edit" title="Edit">✎</button>
-          <button class="btnpill danger del" title="Delete">🗑</button>
-        </div>`);
+      // Action buttons as SVG elements for better event handling
+      const actionsG = enterN.append('g').attr('class', 'actions-group')
+        .attr('transform', `translate(${NODE.w-120}, ${NODE.h-30})`);
       
-      // Fix action button events
-      enterN.select('foreignObject').selectAll('.btnpill')
-        .on('click', function(e, d) {
-          e.stopPropagation();
-          const action = this.classList.contains('add') ? 'add' : 
-                        this.classList.contains('edit') ? 'edit' : 'del';
-          if(action === 'add') addChild(d.data.id);
-          else if(action === 'edit') openEditor(d.data.id, d.data);
-          else if(action === 'del') removeNode(d.data.id);
+      // Add button with authorization
+      const addBtn = actionsG.append('g').attr('class', 'action-btn add-btn')
+        .attr('transform', 'translate(0, 0)')
+        .style('cursor', 'pointer')
+        .on('click', (e,d) => { 
+          e.stopPropagation(); 
+          if(!isAuthorized()) return;
+          addChild(d.data.id); 
         });
+      addBtn.append('circle').attr('r', 10).attr('class', 'btn-bg');
+      addBtn.append('text').attr('text-anchor', 'middle').attr('dy', 4).text('+');
+      
+      // Edit button with authorization
+      const editBtn = actionsG.append('g').attr('class', 'action-btn edit-btn')
+        .attr('transform', 'translate(25, 0)')
+        .style('cursor', 'pointer')
+        .on('click', (e,d) => { 
+          e.stopPropagation(); 
+          if(!isAuthorized()) return;
+          openEditor(d.data.id, d.data); 
+        });
+      editBtn.append('circle').attr('r', 10).attr('class', 'btn-bg');
+      editBtn.append('text').attr('text-anchor', 'middle').attr('dy', 4).text('✎');
+      
+      // Delete button with authorization
+      const delBtn = actionsG.append('g').attr('class', 'action-btn del-btn')
+        .attr('transform', 'translate(50, 0)')
+        .style('cursor', 'pointer')
+        .on('click', (e,d) => { 
+          e.stopPropagation(); 
+          if(!isAuthorized()) return;
+          removeNode(d.data.id); 
+        });
+      delBtn.append('circle').attr('r', 10).attr('class', 'btn-bg danger');
+      delBtn.append('text').attr('text-anchor', 'middle').attr('dy', 4).text('×');
+      
+
 
       function translate(d){ return `translate(${d._lx},${d._ly})`; }
       nodeSel.merge(enterN).transition().duration(DUR)
         .attr('class', d => `node state-${stateOf(d.data)} ${d.data.done?'done':''}`)
         .attr('transform', translate);
-      // Update existing nodes
+      // Update existing nodes only if data changed
       const allNodes = nodeSel.merge(enterN);
-      allNodes.select('text.tick').text(d => d.data.done ? '✓' : '○');
-      allNodes.select('text.title').text(d => d.data.title || 'Untitled');
-      allNodes.select('text.desc').text(d => short(d.data.desc||'', 60));
-      
-      // Re-bind action button events for all nodes
-      allNodes.select('foreignObject').selectAll('.btnpill')
-        .on('click', function(e, d) {
-          e.stopPropagation();
-          const action = this.classList.contains('add') ? 'add' : 
-                        this.classList.contains('edit') ? 'edit' : 'del';
-          if(action === 'add') addChild(d.data.id);
-          else if(action === 'edit') openEditor(d.data.id, d.data);
-          else if(action === 'del') removeNode(d.data.id);
-        });
+      allNodes.each(function(d) {
+        const node = d3.select(this);
+        const tickEl = node.select('.tick');
+        const tickText = d.data.done ? '✓' : '';
+        if (tickEl.text() !== tickText) tickEl.text(tickText);
+        
+        const circleEl = node.select('.tick-circle');
+        const circleClass = `tick-circle ${d.data.done ? 'done' : 'pending'}`;
+        if (circleEl.attr('class') !== circleClass) circleEl.attr('class', circleClass);
+        
+        const titleEl = node.select('.title');
+        const titleText = d.data.title || 'Untitled';
+        if (titleEl.text() !== titleText) titleEl.text(titleText);
+        
+        const descEl = node.select('.desc');
+        const descText = short(d.data.desc||'', 60);
+        if (descEl.text() !== descText) descEl.text(descText);
+      });
       
       nodeSel.exit().remove();
     });
@@ -410,38 +708,80 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStats();
   }
 
-  // Биндинги
-  if(btnCreate) btnCreate.onclick=createTree;
-  if(emptyCreate) emptyCreate.onclick=createTree;
-  if(searchEl){
-    searchEl.addEventListener('input',()=>{ query=searchEl.value; render(); });
-    searchEl.addEventListener('keydown',e=>{ if(e.key==='Escape'){ searchEl.value=''; query=''; render(); } });
+  // Event bindings with authorization checks
+  if(btnCreate) {
+    btnCreate.addEventListener('click', ()=>{
+      if(!isAuthorized()) return;
+      createTree();
+    });
   }
+  
+  if(emptyCreate) {
+    emptyCreate.addEventListener('click', ()=>{
+      if(!isAuthorized()) return;
+      createTree();
+    });
+  }
+  
+  if(searchEl){
+    searchEl.addEventListener('input',()=>{ 
+      query=searchEl.value; 
+      render(); 
+    });
+    searchEl.addEventListener('keydown',e=>{ 
+      if(e.key==='Escape'){ 
+        searchEl.value=''; 
+        query=''; 
+        render(); 
+      } 
+    });
+  }
+  
   if(layoutForm){
-    for(const i of layoutForm.querySelectorAll('input[name="layout"]')) i.checked = (i.value === (store.layout||'tree'));
+    for(const i of layoutForm.querySelectorAll('input[name="layout"]')) {
+      i.checked = (i.value === (store.layout||'tree'));
+    }
     layoutForm.addEventListener('change',()=>{ 
+      if(!isAuthorized()) return;
+      
       const newLayout = String(new FormData(layoutForm).get('layout')||'tree');
       if (newLayout !== store.layout) {
         store.layout = newLayout; 
         save(); 
         // Smooth transition between layouts
         const duration = 800;
-        svg.selectAll('.rootG').transition().duration(duration);
+        svg?.selectAll('.rootG').transition().duration(duration);
         setTimeout(() => render(), 50);
       }
     });
   }
 
-  // defs — мягкая заливка карточек
-  const defs = svg.append('defs');
-  const grad = defs.append('linearGradient').attr('id','cardFill').attr('x1','0').attr('x2','0').attr('y1','0').attr('y2','1');
-  grad.append('stop').attr('offset','0%').attr('stop-color','#f9f7ff');
-  grad.append('stop').attr('offset','100%').attr('stop-color','#f3efff');
+  // Initialize gradients and setup
+  if(svg) {
+    const defs = svg.append('defs');
+    const grad = defs.append('linearGradient').attr('id','cardFill').attr('x1','0').attr('x2','0').attr('y1','0').attr('y2','1');
+    grad.append('stop').attr('offset','0%').attr('stop-color','#f9f7ff');
+    grad.append('stop').attr('offset','100%').attr('stop-color','#f3efff');
+  }
 
-  // стабильный ререндер на ресайз
-  let resizeT=null;
-  window.addEventListener('resize', ()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>render(), 80); });
+  // Debounced resize handler
+  let resizeTimeout=null;
+  window.addEventListener('resize', ()=>{ 
+    clearTimeout(resizeTimeout); 
+    resizeTimeout=setTimeout(()=>{
+      if(stage) render();
+    }, 80); 
+  });
+
+  // Initialize authorization state
+  if(!document.body.dataset.userAuth && !localStorage.getItem('userSession')) {
+    document.body.dataset.userAuth = 'true'; // Default to authorized for demo
+  }
 
   render();
-  Object.assign(window,{__tidy:{store,render,BOARD_ID,PRIMARY_KEY}});
+  
+  // Expose API for debugging (production should remove this)
+  if(typeof window !== 'undefined') {
+    Object.assign(window,{__tidy:{store,render,BOARD_ID,PRIMARY_KEY}});
+  }
 });

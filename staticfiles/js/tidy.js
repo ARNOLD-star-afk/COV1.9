@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const svg   = d3.select('#svg');
   const stage = document.getElementById('stage');
 
-  // Сцена
+  // Scene container for all tree elements
   const worldG = svg.append('g');
   const rootsG = worldG.append('g');
 
@@ -34,10 +34,37 @@ document.addEventListener('DOMContentLoaded', () => {
     `todo.tidyTree.${BOARD_ID}`
   ];
 
-  const uid   = () => (Date.now().toString(36)+Math.random().toString(36).slice(2,7));
+  // Generate unique ID with better entropy
+  const uid = () => {
+    if (crypto && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  };
   const short = (s,n) => (s && s.length>n ? s.slice(0,n-1)+'…' : (s||''));
-  const todayISO = () => { const d=new Date(); d.setHours(0,0,0,0); return d.toISOString().slice(0,10); };
-  function stateOf(n){ if(n.done) return 'done'; if(n.due){ const d=new Date(n.due); d.setHours(0,0,0,0); if(d < new Date(todayISO())) return 'overdue'; } return 'pending'; }
+  // Cache today's date to avoid repeated Date object creation
+  let cachedToday = null;
+  let lastDateCheck = 0;
+  const todayISO = () => {
+    const now = Date.now();
+    if (!cachedToday || now - lastDateCheck > 60000) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      cachedToday = d.toISOString().slice(0, 10);
+      lastDateCheck = now;
+    }
+    return cachedToday;
+  };
+  
+  function stateOf(n) {
+    if (n.done) return 'done';
+    if (n.due) {
+      const d = new Date(n.due);
+      d.setHours(0, 0, 0, 0);
+      if (d < new Date(todayISO())) return 'overdue';
+    }
+    return 'pending';
+  }
 
   function initNode(n,isRoot=false){
     n.id = n.id || uid();
@@ -161,7 +188,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const rootTx = (r.tx || 0);
       maxTx = Math.max(maxTx, rootTx); 
     });
-    return {tx: maxTx + NODE.w + 800, ty: 0};
+    const spacing = Math.min(800, stage.clientWidth * 0.3);
+    return {tx: maxTx + NODE.w + spacing, ty: 0};
   }
 
   function createTree(){
@@ -171,20 +199,42 @@ document.addEventListener('DOMContentLoaded', () => {
     store.forest.push(root); save(); render();
     openEditor(root.id, root);
   }
-  function addChild(id){ 
-    const f=findWithParent(id); 
-    if(!f) return; 
-    const n={id:uid(),title:'',desc:'',due:'',done:false,collapsed:false,children:[]}; 
-    f.node.children.push(n); 
-    f.node.collapsed=false; 
-    save(); 
+  function addChild(id) {
+    const f = findWithParent(id);
+    if (!f || !f.node) return;
+    
+    if (!Array.isArray(f.node.children)) {
+      f.node.children = [];
+    }
+    
+    const n = {
+      id: uid(),
+      title: '',
+      desc: '',
+      due: '',
+      done: false,
+      collapsed: false,
+      children: []
+    };
+    
+    f.node.children.push(n);
+    f.node.collapsed = false;
+    save();
     render();
-    openEditor(n.id,n); 
+    openEditor(n.id, n);
   }
-  function removeNode(id){
-    const f=findWithParent(id); if(!f) return;
-    if(!f.parent) store.forest = store.forest.filter(r=>r.id!==id); else f.parent.children = f.parent.children.filter(x=>x.id!==id);
-    save(); render();
+  function removeNode(id) {
+    const f = findWithParent(id);
+    if (!f || !f.node) return;
+    
+    if (!f.parent) {
+      store.forest = store.forest.filter(r => r.id !== id);
+    } else if (Array.isArray(f.parent.children)) {
+      f.parent.children = f.parent.children.filter(x => x.id !== id);
+    }
+    
+    save();
+    render();
   }
   function toggleDone(id){ const f=findWithParent(id); if(!f) return; f.node.done=!f.node.done; save(); render(); }
   function toggleCollapse(id){ const f=findWithParent(id); if(!f) return; f.node.collapsed=!f.node.collapsed; save(); render(); }
@@ -210,10 +260,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const sep=(a,b)=> (a.parent===b.parent ? 1.8 : 3.2);
 
       if(radial){
-        const radius = Math.min(stage.clientWidth, stage.clientHeight)/2 - 150;
+        const radius = Math.min(stage.clientWidth, stage.clientHeight)/2 - 200;
         (layout==='rtree'? d3.tree(): d3.cluster())
           .size([2*Math.PI, radius])
-          .separation(sep)(h);
+          .separation((a,b) => (a.parent === b.parent ? 2.5 : 4.0))(h);
       } else {
         (layout==='tree'? d3.tree(): d3.cluster())
           .nodeSize([NODE.h+NODE.vgap, NODE.w+NODE.hgap])
@@ -257,9 +307,9 @@ document.addEventListener('DOMContentLoaded', () => {
       h.descendants().forEach(d=>{
         if(radial){ 
           const ang = d.x - Math.PI/2;
-          const r = d.y;
-          d._lx = cx + Math.cos(ang) * r;
-          d._ly = cy + Math.sin(ang) * r;
+          const r = Math.max(80, d.y); // Minimum radius to prevent overlap
+          d._lx = cx + Math.cos(ang) * r - NODE.w/2;
+          d._ly = cy + Math.sin(ang) * r - NODE.h/2;
         } else { 
           d._lx = Math.max(NODE.pad, d.y);
           d._ly = d.x + cy; // Center vertically in viewport
@@ -299,7 +349,20 @@ document.addEventListener('DOMContentLoaded', () => {
       save();
     });
 
-  function updateStats(){ let total=0,done=0; walk(n=>{ total++; if(n.done) done++; }); const el=document.getElementById('stats'); if(el) el.textContent=`${done}/${total} done`; }
+  function updateStats() {
+    let total = 0;
+    let done = 0;
+    
+    walk(n => {
+      total++;
+      if (n.done) done++;
+    });
+    
+    const el = document.getElementById('stats');
+    if (el) {
+      el.textContent = `${done}/${total} done`;
+    }
+  }
 
   function render(){
     applyFilter();
@@ -348,10 +411,16 @@ document.addEventListener('DOMContentLoaded', () => {
         .style('cursor', 'pointer')
         .on('click',(e,d)=>{ toggleCollapse(d.data.id); e.stopPropagation(); });
 
-      enterN.append('text').attr('class','tick').attr('x',NODE.pad+2).attr('y',NODE.h/2-10)
-        .text(d => d.data.done ? '✓' : '○')
+      enterN.append('circle').attr('class','tick-circle')
+        .attr('cx', NODE.pad+12).attr('cy', NODE.h/2-8).attr('r', 8)
         .style('cursor', 'pointer')
-        .on('click',(e,d)=>{ toggleDone(d.data.id); e.stopPropagation(); });
+        .on('click',(e,d)=>{ e.stopPropagation(); toggleDone(d.data.id); });
+      
+      enterN.append('text').attr('class','tick').attr('x',NODE.pad+12).attr('y',NODE.h/2-4)
+        .text(d => d.data.done ? '✓' : '')
+        .style('cursor', 'pointer')
+        .style('text-anchor', 'middle')
+        .on('click',(e,d)=>{ e.stopPropagation(); toggleDone(d.data.id); });
 
       enterN.append('text').attr('class','title').attr('x',NODE.pad+40).attr('y',NODE.h/2-6)
         .text(d => d.data.title || 'Untitled')
@@ -364,23 +433,35 @@ document.addEventListener('DOMContentLoaded', () => {
       enterN.append('foreignObject').attr('x',NODE.w-130).attr('y',12).attr('width',124).attr('height',30)
         .html(d => `<div xmlns="http://www.w3.org/1999/xhtml" class="pill ${stateOf(d.data)}">${d.data.due?`due ${d.data.due}`:'no deadline'}</div>`);
 
-      enterN.append('foreignObject').attr('x',NODE.w-150).attr('y',NODE.h-34).attr('width',146).attr('height',28)
-        .html(()=>`<div xmlns="http://www.w3.org/1999/xhtml" class="actions-mini">
-          <button class="btnpill add"  title="Add child">＋</button>
-          <button class="btnpill edit" title="Edit">✎</button>
-          <button class="btnpill danger del" title="Delete">🗑</button>
-        </div>`);
+      // Action buttons as SVG elements for better event handling
+      const actionsG = enterN.append('g').attr('class', 'actions-group')
+        .attr('transform', `translate(${NODE.w-120}, ${NODE.h-30})`);
       
-      // Fix action button events
-      enterN.select('foreignObject').selectAll('.btnpill')
-        .on('click', function(e, d) {
-          e.stopPropagation();
-          const action = this.classList.contains('add') ? 'add' : 
-                        this.classList.contains('edit') ? 'edit' : 'del';
-          if(action === 'add') addChild(d.data.id);
-          else if(action === 'edit') openEditor(d.data.id, d.data);
-          else if(action === 'del') removeNode(d.data.id);
-        });
+      // Add button
+      const addBtn = actionsG.append('g').attr('class', 'action-btn add-btn')
+        .attr('transform', 'translate(0, 0)')
+        .style('cursor', 'pointer')
+        .on('click', (e,d) => { e.stopPropagation(); addChild(d.data.id); });
+      addBtn.append('circle').attr('r', 10).attr('class', 'btn-bg');
+      addBtn.append('text').attr('text-anchor', 'middle').attr('dy', 4).text('+');
+      
+      // Edit button
+      const editBtn = actionsG.append('g').attr('class', 'action-btn edit-btn')
+        .attr('transform', 'translate(25, 0)')
+        .style('cursor', 'pointer')
+        .on('click', (e,d) => { e.stopPropagation(); openEditor(d.data.id, d.data); });
+      editBtn.append('circle').attr('r', 10).attr('class', 'btn-bg');
+      editBtn.append('text').attr('text-anchor', 'middle').attr('dy', 4).text('✎');
+      
+      // Delete button
+      const delBtn = actionsG.append('g').attr('class', 'action-btn del-btn')
+        .attr('transform', 'translate(50, 0)')
+        .style('cursor', 'pointer')
+        .on('click', (e,d) => { e.stopPropagation(); removeNode(d.data.id); });
+      delBtn.append('circle').attr('r', 10).attr('class', 'btn-bg danger');
+      delBtn.append('text').attr('text-anchor', 'middle').attr('dy', 4).text('×');
+      
+
 
       function translate(d){ return `translate(${d._lx},${d._ly})`; }
       nodeSel.merge(enterN).transition().duration(DUR)
@@ -388,20 +469,10 @@ document.addEventListener('DOMContentLoaded', () => {
         .attr('transform', translate);
       // Update existing nodes
       const allNodes = nodeSel.merge(enterN);
-      allNodes.select('text.tick').text(d => d.data.done ? '✓' : '○');
-      allNodes.select('text.title').text(d => d.data.title || 'Untitled');
-      allNodes.select('text.desc').text(d => short(d.data.desc||'', 60));
-      
-      // Re-bind action button events for all nodes
-      allNodes.select('foreignObject').selectAll('.btnpill')
-        .on('click', function(e, d) {
-          e.stopPropagation();
-          const action = this.classList.contains('add') ? 'add' : 
-                        this.classList.contains('edit') ? 'edit' : 'del';
-          if(action === 'add') addChild(d.data.id);
-          else if(action === 'edit') openEditor(d.data.id, d.data);
-          else if(action === 'del') removeNode(d.data.id);
-        });
+      allNodes.select('.tick').text(d => d.data.done ? '✓' : '');
+      allNodes.select('.tick-circle').attr('class', d => `tick-circle ${d.data.done ? 'done' : 'pending'}`);
+      allNodes.select('.title').text(d => d.data.title || 'Untitled');
+      allNodes.select('.desc').text(d => short(d.data.desc||'', 60));
       
       nodeSel.exit().remove();
     });

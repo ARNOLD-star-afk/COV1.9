@@ -45,7 +45,16 @@
 }
 
 /* ===== Stage / Canvas ===== */
-.stage{position:relative;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;height:calc(100vh - 240px);min-height:460px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.25)}
+.stage{
+  position:relative;
+  background:#fafafa;
+  border:1px solid rgba(0,0,0,.08);
+  border-radius:12px;
+  height:calc(100vh - 240px);
+  min-height:460px;
+  overflow:hidden;
+  box-shadow:0 12px 28px rgba(0,0,0,.25);
+}
 #svg{width:100%;height:100%;display:block;touch-action:pan-x pan-y pinch-zoom}
 
 /* ===== Empty ===== */
@@ -58,14 +67,14 @@
 /* ===== Links ===== */
 .link{
   fill:none;
-  stroke-width:2.5px;
-  opacity:.95;
+  stroke-width:3px;
+  opacity:.9;
   transition:stroke .3s ease, opacity .3s ease, stroke-width .2s ease;
 }
-.link.state-pending{stroke:#6b7280}
+.link.state-pending{stroke:#000000}
 .link.state-done{stroke:#22c55e}
 .link.state-overdue{stroke:#ef4444}
-.link:hover{stroke-width:3px}
+.link:hover{stroke-width:4px}
 
 /* ===== Root groups & nodes ===== */
 .rootG{
@@ -84,21 +93,21 @@
   transition:transform .4s ease;
 }
 
-/* карточка */
+/* Enhanced card design */
 .node .card{
-  fill:url(#cardFill);
-  stroke:rgba(90,73,180,.68);
+  fill:#ffffff;
   stroke-width:2px;
-  rx:18; ry:18;
-  filter:drop-shadow(0 12px 30px rgba(53,45,112,.18));
-  transition:filter .2s ease, stroke .2s ease, opacity .15s ease, transform .2s ease;
+  rx:12; ry:12;
+  filter:drop-shadow(0 8px 25px rgba(0,0,0,.15));
+  transition:all .3s ease;
 }
 .node:hover .card{
-  filter:drop-shadow(0 16px 40px rgba(53,45,112,.24));
-  transform:scale(1.02);
+  filter:drop-shadow(0 12px 35px rgba(0,0,0,.25));
+  transform:translateY(-2px);
 }
-.node.state-done .card{stroke:#10b981}
-.node.state-overdue .card{stroke:#ef4444}
+.node.state-pending .card{stroke:#000000; fill:#f8f9fa;}
+.node.state-done .card{stroke:#22c55e; fill:#f0fff4;}
+.node.state-overdue .card{stroke:#ef4444; fill:#fef2f2;}
 
 .node .title{fill:#0b0b0b!important;font-weight:800;font-size:15px;letter-spacing:.2px}
 .node .desc{fill:#1f2937!important;font-size:12.5px;opacity:.92}
@@ -113,40 +122,67 @@
 }
 .caret:hover{fill:#111827}
 
-/* ✓ / ○ переключатель */
+/* Enhanced tick circle and checkmark */
+.tick-circle{
+  fill:#ffffff;
+  stroke-width:2px;
+  cursor:pointer;
+  transition:all .2s ease;
+}
+.tick-circle.pending{
+  stroke:#6b7280;
+  fill:#ffffff;
+}
+.tick-circle.done{
+  stroke:#22c55e;
+  fill:#22c55e;
+}
+.tick-circle:hover{
+  transform:scale(1.1);
+}
 .tick{
   font-family:ui-sans-serif,system-ui;
   font-weight:900;
-  fill:#111;
+  fill:#ffffff;
   cursor:pointer;
-  font-size:14px;
-  transition:fill .2s ease, transform .2s ease;
-}
-.tick:hover{transform:scale(1.2)}
-.node.done .tick{fill:#10b981;opacity:.9}
-.node:not(.done) .tick{fill:#6b7280}
-.node:not(.done) .tick:hover{fill:#374151}
-
-/* действия */
-.actions-mini{display:flex;gap:6px;justify-content:flex-end}
-.btnpill{
   font-size:12px;
-  padding:3px 9px;
-  border-radius:12px;
-  background:#fff;
-  border:1px solid rgba(0,0,0,.12);
-  color:#0b1222;
-  cursor:pointer;
-  user-select:none;
+  pointer-events:none;
+}
+
+/* SVG Action buttons */
+.action-btn{
   transition:all .2s ease;
 }
-.btnpill:hover{
-  background:#f5f6f9;
-  transform:translateY(-1px);
-  box-shadow:0 4px 12px rgba(0,0,0,.15);
+.action-btn:hover{
+  transform:scale(1.1);
 }
-.btnpill.danger{color:#b3002d}
-.btnpill.danger:hover{background:#fef2f2;border-color:#fecaca}
+.btn-bg{
+  fill:#ffffff;
+  stroke:#e5e7eb;
+  stroke-width:1.5px;
+  transition:all .2s ease;
+}
+.btn-bg:hover{
+  fill:#f3f4f6;
+  stroke:#d1d5db;
+}
+.btn-bg.danger{
+  fill:#fef2f2;
+  stroke:#fecaca;
+}
+.btn-bg.danger:hover{
+  fill:#fee2e2;
+  stroke:#fca5a5;
+}
+.action-btn text{
+  fill:#374151;
+  font-size:12px;
+  font-weight:600;
+  pointer-events:none;
+}
+.del-btn text{
+  fill:#dc2626;
+}
 
 /* нижнее меню выключено */
 .menu-dot,.menu-fo{display:none!important}
@@ -192,12 +228,14 @@
 
 /* ================== NAVBAR FIX / DRAWER / DROPDOWN ================== */
 
-/* Фон-волна — под всем и не ловит клики */
+/* Static background */
 .bg-wave{
   position: fixed;
   inset: 0;
   z-index: 0 !important;
   pointer-events: none;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  opacity: 0.05;
 }
 
 /* Хедер поверх сцены */
