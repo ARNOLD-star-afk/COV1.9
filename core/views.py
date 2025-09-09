@@ -99,6 +99,66 @@ def home(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
+def profile(request: HttpRequest) -> HttpResponse:
+    """
+    User profile page with settings and statistics.
+    
+    Shows user information, preferences, and productivity stats.
+    Allows updating profile settings and preferences.
+    """
+    profile, created = UserProfile.objects.get_or_create(user=request.user)
+    
+    if request.method == 'POST':
+        # Update profile settings
+        profile.default_board_type = request.POST.get('default_board_type', profile.default_board_type)
+        profile.theme_preference = request.POST.get('theme_preference', profile.theme_preference)
+        profile.email_notifications = request.POST.get('email_notifications') == 'on'
+        profile.daily_digest = request.POST.get('daily_digest') == 'on'
+        profile.deadline_reminders = request.POST.get('deadline_reminders') == 'on'
+        profile.keyboard_shortcuts = request.POST.get('keyboard_shortcuts') == 'on'
+        profile.auto_save = request.POST.get('auto_save') == 'on'
+        profile.save()
+        
+        messages.success(request, 'Profile settings updated successfully!')
+        return redirect('profile')
+    
+    # Calculate user statistics
+    total_boards = Board.objects.filter(owner=request.user, is_archived=False).count()
+    archived_boards = Board.objects.filter(owner=request.user, is_archived=True).count()
+    
+    total_tasks = Task.objects.filter(board__owner=request.user, is_deleted=False).count()
+    completed_tasks = Task.objects.filter(board__owner=request.user, is_deleted=False, is_done=True).count()
+    pending_tasks = total_tasks - completed_tasks
+    
+    # Tasks by priority
+    urgent_tasks = Task.objects.filter(board__owner=request.user, is_deleted=False, priority='urgent', is_done=False).count()
+    high_tasks = Task.objects.filter(board__owner=request.user, is_deleted=False, priority='high', is_done=False).count()
+    
+    # Recent activity
+    recent_tasks = Task.objects.filter(
+        board__owner=request.user,
+        is_deleted=False
+    ).order_by('-updated_at')[:5]
+    
+    completion_rate = (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
+    
+    context = {
+        'profile': profile,
+        'total_boards': total_boards,
+        'archived_boards': archived_boards,
+        'total_tasks': total_tasks,
+        'completed_tasks': completed_tasks,
+        'pending_tasks': pending_tasks,
+        'urgent_tasks': urgent_tasks,
+        'high_tasks': high_tasks,
+        'recent_tasks': recent_tasks,
+        'completion_rate': round(completion_rate, 1),
+        'board_types': Board.BOARD_TYPES,
+    }
+    return render(request, 'workspace/profile.html', context)
+
+
+@login_required
 def boards(request: HttpRequest) -> HttpResponse:
     """
     Boards grid - project chooser and creator interface.

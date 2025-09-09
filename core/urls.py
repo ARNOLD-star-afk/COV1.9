@@ -53,6 +53,7 @@ urlpatterns = [
     # Authenticated Workspace
     # ========================================================================
     path('home/', views.home, name='home'),
+    path('profile/', views.profile, name='profile'),
     path('boards/', views.boards, name='boards'),
     
     # Different View Types

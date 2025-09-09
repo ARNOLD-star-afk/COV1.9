@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Profile - To-Do{% endblock %}
+
+{% block extra_head %}
+<link href="{% static 'css/profile.css' %}" rel="stylesheet" />
+{% endblock %}
+
+{% block content %}
+<div class="container profile-container">
+  <div class="profile-header">
+    <div class="profile-avatar">
+      <div class="avatar-circle">{{ request.user.username|first|upper }}</div>
+    </div>
+    <div class="profile-info">
+      <h1>{{ request.user.get_full_name|default:request.user.username }}</h1>
+      <p class="profile-email">{{ request.user.email }}</p>
+      <p class="profile-joined">Member since {{ request.user.date_joined|date:"F Y" }}</p>
+    </div>
+  </div>
+
+  <div class="profile-grid">
+    <!-- Statistics Panel -->
+    <div class="stats-panel">
+      <h2>📊 Your Statistics</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-number">{{ total_boards }}</div>
+          <div class="stat-label">Active Boards</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ total_tasks }}</div>
+          <div class="stat-label">Total Tasks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ completed_tasks }}</div>
+          <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ completion_rate }}%</div>
+          <div class="stat-label">Completion Rate</div>
+        </div>
+      </div>
+      
+      <div class="priority-stats">
+        <h3>Priority Tasks</h3>
+        <div class="priority-item urgent">
+          <span class="priority-dot"></span>
+          <span>{{ urgent_tasks }} Urgent</span>
+        </div>
+        <div class="priority-item high">
+          <span class="priority-dot"></span>
+          <span>{{ high_tasks }} High Priority</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="settings-panel">
+      <h2>⚙️ Preferences</h2>
+      <form method="post" class="settings-form">
+        {% csrf_token %}
+        
+        <div class="setting-group">
+          <label for="default_board_type">Default Board Type</label>
+          <select id="default_board_type" name="default_board_type">
+            {% for value, label in board_types %}
+              <option value="{{ value }}" {% if profile.default_board_type == value %}selected{% endif %}>
+                {{ label }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="setting-group">
+          <label for="theme_preference">Theme</label>
+          <select id="theme_preference" name="theme_preference">
+            <option value="dark" {% if profile.theme_preference == 'dark' %}selected{% endif %}>Dark</option>
+            <option value="light" {% if profile.theme_preference == 'light' %}selected{% endif %}>Light</option>
+          </select>
+        </div>
+
+        <div class="setting-group">
+          <h3>Notifications</h3>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" name="email_notifications" {% if profile.email_notifications %}checked{% endif %}>
+              <span class="checkmark"></span>
+              Email notifications
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="daily_digest" {% if profile.daily_digest %}checked{% endif %}>
+              <span class="checkmark"></span>
+              Daily digest emails
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="deadline_reminders" {% if profile.deadline_reminders %}checked{% endif %}>
+              <span class="checkmark"></span>
+              Deadline reminders
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>Interface</h3>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" name="keyboard_shortcuts" {% if profile.keyboard_shortcuts %}checked{% endif %}>
+              <span class="checkmark"></span>
+              Keyboard shortcuts
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="auto_save" {% if profile.auto_save %}checked{% endif %}>
+              <span class="checkmark"></span>
+              Auto-save changes
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn primary">Save Settings</button>
+      </form>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="activity-panel">
+      <h2>🕒 Recent Activity</h2>
+      {% if recent_tasks %}
+        <div class="activity-list">
+          {% for task in recent_tasks %}
+            <div class="activity-item">
+              <div class="activity-icon {% if task.is_done %}done{% else %}pending{% endif %}">
+                {% if task.is_done %}✓{% else %}○{% endif %}
+              </div>
+              <div class="activity-content">
+                <div class="activity-title">{{ task.title }}</div>
+                <div class="activity-meta">
+                  <span class="priority-badge {{ task.priority }}">{{ task.get_priority_display }}</span>
+                  <span class="activity-time">{{ task.updated_at|timesince }} ago</span>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-state">No recent activity</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

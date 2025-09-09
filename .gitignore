@@ -1,13 +1,16 @@
-# Django
-*.log
-*.pot
+# --- Python / Django ---
 *.pyc
 __pycache__/
+*.log
 local_settings.py
+
+# SQLite (и журналы)
 db.sqlite3
 db.sqlite3-journal
+db.sqlite3-shm
+db.sqlite3-wal
 
-# Environment variables
+# env
 .env
 .venv
 env/
@@ -16,18 +19,32 @@ ENV/
 env.bak/
 venv.bak/
 
-# Static files
-/staticfiles/
-/media/
+# --- Django static build (collectstatic) ---
+# исключаем результаты сборки (их не храним в git)
+staticfiles/
+**/staticfiles/
+*.gz
+*.map
 
-# IDE
+# --- IDE files ---
+.idea/
+*.iml
+
+# Медиа-загрузка пользователей
+media/
+**/media/
+
+# --- Frontend / Node ---
+node_modules/
+dist/
+build/
+
+# --- IDE / OS мусор ---
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS
 .DS_Store
 .DS_Store?
 ._*
@@ -36,11 +53,7 @@ venv.bak/
 ehthumbs.db
 Thumbs.db
 
-# Logs
-logs/
-*.log
-
-# Coverage reports
+# --- Тесты / покрытия / кеши ---
 htmlcov/
 .coverage
 .coverage.*
@@ -48,63 +61,21 @@ coverage.xml
 *.cover
 .hypothesis/
 .pytest_cache/
-
-# Translations
-*.mo
-
-# Django stuff
-*.log
-local_settings.py
-
-# Flask stuff
-instance/
-.webassets-cache
-
-# Scrapy stuff
-.scrapy
-
-# Sphinx documentation
-docs/_build/
-
-# PyBuilder
-target/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# IPython
-profile_default/
-ipython_config.py
-
-# pyenv
-.python-version
-
-# celery beat schedule file
-celerybeat-schedule
-
-# SageMath parsed files
-*.sage.py
-
-# Environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
-# mypy
 .mypy_cache/
 .dmypy.json
 dmypy.json
+
+# --- Прочее ---
+.scrapy
+docs/_build/
+target/
+.ipynb_checkpoints
+profile_default/
+ipython_config.py
+.python-version
+instance/
+.webassets-cache
+.site
+.spyderproject
+.spyproject
+.ropeproject
