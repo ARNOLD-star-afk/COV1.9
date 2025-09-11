@@ -1,0 +1,262 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Templates Gallery • To-Do</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'css/theme.css' %}" rel="stylesheet">
+  <link href="{% static 'css/home.css' %}" rel="stylesheet">
+  <link href="{% static 'css/templates.css' %}" rel="stylesheet">
+</head>
+<body class="themed">
+  {% include "workspace/header.html" %}
+
+  <main class="templates">
+    <div class="container">
+      <header class="page-header">
+        <h1>Templates Gallery</h1>
+        <p>Start your projects faster with pre-built templates designed for different workflows.</p>
+      </header>
+
+      <!-- Filter Tabs -->
+      <div class="filter-tabs">
+        <button class="tab-btn active" data-category="all">All Templates</button>
+        <button class="tab-btn" data-category="personal">Personal</button>
+        <button class="tab-btn" data-category="team">Team</button>
+        <button class="tab-btn" data-category="business">Business</button>
+        <button class="tab-btn" data-category="education">Education</button>
+      </div>
+
+      <!-- Templates Grid -->
+      <div class="templates-grid">
+        <!-- Personal Templates -->
+        <div class="template-card" data-category="personal">
+          <div class="template-preview">
+            <div class="preview-board">
+              <div class="preview-column">
+                <div class="column-header">Today</div>
+                <div class="preview-task high">Review emails</div>
+                <div class="preview-task medium">Gym workout</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Tomorrow</div>
+                <div class="preview-task low">Grocery shopping</div>
+                <div class="preview-task medium">Call dentist</div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <div class="template-header">
+              <h3>Daily Focus</h3>
+              <span class="template-badge personal">Personal</span>
+            </div>
+            <p>Simple daily task management with today/tomorrow columns and energy levels.</p>
+            <div class="template-features">
+              <span class="feature">✓ Energy tracking</span>
+              <span class="feature">✓ Daily planning</span>
+              <span class="feature">✓ Priority levels</span>
+            </div>
+            <button class="btn primary" onclick="useTemplate('daily-focus')">Use Template</button>
+          </div>
+        </div>
+
+        <div class="template-card" data-category="team">
+          <div class="template-preview">
+            <div class="preview-board kanban">
+              <div class="preview-column">
+                <div class="column-header">Backlog</div>
+                <div class="preview-task">User stories</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">In Progress</div>
+                <div class="preview-task">API development</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Review</div>
+                <div class="preview-task">Code review</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Done</div>
+                <div class="preview-task done">Setup CI/CD</div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <div class="template-header">
+              <h3>Agile Sprint</h3>
+              <span class="template-badge team">Team</span>
+            </div>
+            <p>Complete agile workflow with backlog, sprint planning, and team assignments.</p>
+            <div class="template-features">
+              <span class="feature">✓ Sprint planning</span>
+              <span class="feature">✓ Team assignments</span>
+              <span class="feature">✓ Story points</span>
+            </div>
+            <button class="btn primary" onclick="useTemplate('agile-sprint')">Use Template</button>
+          </div>
+        </div>
+
+        <div class="template-card" data-category="business">
+          <div class="template-preview">
+            <div class="preview-board">
+              <div class="preview-column">
+                <div class="column-header">Ideas</div>
+                <div class="preview-task">Blog post topics</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">In Progress</div>
+                <div class="preview-task">Writing draft</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Review</div>
+                <div class="preview-task">Editor feedback</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Published</div>
+                <div class="preview-task done">SEO guide</div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <div class="template-header">
+              <h3>Content Pipeline</h3>
+              <span class="template-badge business">Business</span>
+            </div>
+            <p>Manage content creation from ideation to publication with editorial workflow.</p>
+            <div class="template-features">
+              <span class="feature">✓ Editorial calendar</span>
+              <span class="feature">✓ Review process</span>
+              <span class="feature">✓ Publishing schedule</span>
+            </div>
+            <button class="btn primary" onclick="useTemplate('content-pipeline')">Use Template</button>
+          </div>
+        </div>
+
+        <div class="template-card" data-category="education">
+          <div class="template-preview">
+            <div class="preview-board">
+              <div class="preview-column">
+                <div class="column-header">Courses</div>
+                <div class="preview-task">Mathematics</div>
+                <div class="preview-task">Physics</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Assignments</div>
+                <div class="preview-task high">Essay due Mon</div>
+                <div class="preview-task medium">Lab report</div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <div class="template-header">
+              <h3>Student Planner</h3>
+              <span class="template-badge education">Education</span>
+            </div>
+            <p>Organize courses, assignments, and study schedules for academic success.</p>
+            <div class="template-features">
+              <span class="feature">✓ Course tracking</span>
+              <span class="feature">✓ Assignment deadlines</span>
+              <span class="feature">✓ Study schedule</span>
+            </div>
+            <button class="btn primary" onclick="useTemplate('student-planner')">Use Template</button>
+          </div>
+        </div>
+
+        <div class="template-card" data-category="personal">
+          <div class="template-preview">
+            <div class="preview-board">
+              <div class="preview-column">
+                <div class="column-header">Health</div>
+                <div class="preview-task">Morning run</div>
+                <div class="preview-task">Meal prep</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Goals</div>
+                <div class="preview-task">Read 30 min</div>
+                <div class="preview-task">Learn Spanish</div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <div class="template-header">
+              <h3>Life Goals</h3>
+              <span class="template-badge personal">Personal</span>
+            </div>
+            <p>Track personal development goals, habits, and wellness activities.</p>
+            <div class="template-features">
+              <span class="feature">✓ Habit tracking</span>
+              <span class="feature">✓ Goal setting</span>
+              <span class="feature">✓ Progress monitoring</span>
+            </div>
+            <button class="btn primary" onclick="useTemplate('life-goals')">Use Template</button>
+          </div>
+        </div>
+
+        <div class="template-card" data-category="business">
+          <div class="template-preview">
+            <div class="preview-board">
+              <div class="preview-column">
+                <div class="column-header">Planning</div>
+                <div class="preview-task">Market research</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Development</div>
+                <div class="preview-task">MVP features</div>
+              </div>
+              <div class="preview-column">
+                <div class="column-header">Launch</div>
+                <div class="preview-task">Beta testing</div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <div class="template-header">
+              <h3>Product Launch</h3>
+              <span class="template-badge business">Business</span>
+            </div>
+            <p>Complete product development and launch workflow with milestones.</p>
+            <div class="template-features">
+              <span class="feature">✓ Milestone tracking</span>
+              <span class="feature">✓ Launch checklist</span>
+              <span class="feature">✓ Team coordination</span>
+            </div>
+            <button class="btn primary" onclick="useTemplate('product-launch')">Use Template</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Template Section -->
+      <section class="custom-template">
+        <div class="custom-card">
+          <div class="custom-icon">🎨</div>
+          <div class="custom-content">
+            <h3>Create Custom Template</h3>
+            <p>Build your own template from scratch or save an existing board as a template for future use.</p>
+            <button class="btn ghost">Create Template</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Contact Widget -->
+  <div class="contact-widget" id="contactWidget">
+    <button class="contact-btn" id="contactBtn">
+      <span class="contact-icon">💬</span>
+    </button>
+    <div class="contact-menu" id="contactMenu">
+      <a href="https://wa.me/1234567890" target="_blank" class="contact-option whatsapp">
+        <span class="option-icon">📱</span>
+      </a>
+      <a href="mailto:support@todo-app.com" class="contact-option gmail">
+        <span class="option-icon">📧</span>
+      </a>
+    </div>
+  </div>
+
+  <script src="{% static 'js/templates.js' %}"></script>
+  <script src="{% static 'js/contact-widget.js' %}"></script>
+</body>
+</html>

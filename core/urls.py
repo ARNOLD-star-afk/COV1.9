@@ -60,6 +60,13 @@ urlpatterns = [
     path('boards/tidy/', views.tidy_tree, name='tidy_tree'),
     path('boards/mind/', views.mind_map, name='mind_map'),
     
+    # New Pages
+    path('analytics/', views.analytics, name='analytics'),
+    path('team/', views.team, name='team'),
+    path('templates/', views.templates_gallery, name='templates'),
+    path('settings/', views.settings_page, name='settings'),
+    path('help/', views.help_page, name='help'),
+    
     # ========================================================================
     # API Endpoints
     # ========================================================================

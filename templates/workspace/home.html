@@ -13,6 +13,7 @@
 
   <!-- Theme first, then page-specific styles -->
   <link href="{% static 'css/theme.css' %}?v=13" rel="stylesheet">
+  <link href="{% static 'css/light-theme.css' %}" rel="stylesheet">
   <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
 </head>
 <body class="themed">
@@ -23,205 +24,135 @@
 
   <main class="home">
     <!-- HERO -->
-    <section class="hero reveal">
-      <div class="hero-intro">
-        <h1>Plan less.<br><span class="accent">Do more.</span></h1>
-        <p class="lede">
-          Lightweight workspace to capture tasks and focus on what matters.
-          Clean, fast, and delightful.
-        </p>
-
-        <!-- Go to boards page (project chooser/creator) -->
-        <a class="btn cta" href="{% url 'boards' %}" id="openBoard">
+    <section class="hero-center">
+      <div class="hero-content">
+        <h1>Welcome back, <span class="accent">{{ request.user.username }}</span></h1>
+        <p class="hero-subtitle">Ready to tackle your tasks? Let's get productive.</p>
+        
+        <a class="btn cta big" href="{% url 'boards' %}" id="openBoard">
           <span class="cta-icon">↗</span>
           Open My Board
         </a>
       </div>
+    </section>
 
-      <!-- Small fake preview for visual interest -->
-      <div class="hero-preview" aria-hidden="true">
-        <div class="lane-chip">Today</div>
-        <div class="task ghost">Review pull requests · High</div>
-        <div class="task ghost">Write unit tests · Medium</div>
-        <div class="task ghost done">Email client · Done</div>
+    <!-- DASHBOARD STATS -->
+    <section class="dashboard-stats">
+      <div class="stat-card">
+        <div class="stat-number">{{ total_boards }}</div>
+        <div class="stat-label">Active Boards</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ total_tasks }}</div>
+        <div class="stat-label">Total Tasks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ completed_tasks }}</div>
+        <div class="stat-label">Completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ completion_rate }}%</div>
+        <div class="stat-label">Success Rate</div>
       </div>
     </section>
 
-    <!-- VIEWS YOU CAN BUILD -->
-    <section class="section views reveal">
-      <h2>Views you can build</h2>
-      <p class="sub">Pick a layout that matches how your brain works.</p>
-      <div class="grid-cards">
-        <article class="card glow">
-          <div class="icon">🧠</div>
-          <h3>Mind map</h3>
-          <p>Branch ideas, connect nodes, collapse groups.</p>
-        </article>
-        <article class="card glow">
-          <div class="icon">🌳</div>
-          <h3>Tidy tree</h3>
-          <p>Hierarchical tree with drag-to-indent and re-order.</p>
-        </article>
-        <article class="card glow">
-          <div class="icon">🕸️</div>
-          <h3>Graph</h3>
-          <p>Link tasks as a graph and explore relationships.</p>
-        </article>
-        <article class="card glow">
-          <div class="icon">📊</div>
-          <h3>Table</h3>
-          <p>Spreadsheet-like view with filters and sorting.</p>
-        </article>
-        <article class="card glow">
-          <div class="icon">🧱</div>
-          <h3>Columns</h3>
-          <p>Classic kanban with priorities and deadlines.</p>
-        </article>
+    <!-- RECENT ACTIVITY -->
+    <section class="recent-section">
+      <h2>Recent Activity</h2>
+      <div class="activity-grid">
+        <div class="activity-card">
+          <div class="activity-icon">📋</div>
+          <div class="activity-content">
+            <h3>Latest Board</h3>
+            <p>{{ recent_boards.0.title|default:"No boards yet" }}</p>
+            <span class="activity-time">{{ recent_boards.0.updated_at|timesince|default:"" }} ago</span>
+          </div>
+        </div>
+        <div class="activity-card">
+          <div class="activity-icon">✅</div>
+          <div class="activity-content">
+            <h3>Recent Tasks</h3>
+            <p>{{ recent_tasks.0.title|default:"No tasks completed" }}</p>
+            <span class="activity-time">{{ recent_tasks.0.completed_at|timesince|default:"" }} ago</span>
+          </div>
+        </div>
+        <div class="activity-card">
+          <div class="activity-icon">🎯</div>
+          <div class="activity-content">
+            <h3>This Week</h3>
+            <p>{{ tasks_this_week }} tasks created</p>
+            <span class="activity-time">Keep it up!</span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- SMART NOTIFICATIONS -->
-    <section class="section notify reveal">
-      <div class="notify-card">
-        <h2>Smart notifications</h2>
-        <p class="sub">
-          Email updates on deadlines, streaks, and weekly progress — delivered to your inbox.
-        </p>
-        <ul class="bullets">
-          <li>Daily digest: today, overdue, and upcoming.</li>
-          <li>Weekly summary: progress, wins, and next focus.</li>
-          <li>Deadline alerts: never miss what matters.</li>
-        </ul>
-      </div>
-      <div class="email-preview" aria-hidden="true">
-        <div class="email-head">To-Do • Weekly summary</div>
-        <div class="email-line ok">+7 completed</div>
-        <div class="email-line">3 due next week</div>
-        <div class="email-line warn">2 overdue</div>
-      </div>
-    </section>
-
-    <!-- DELIGHTFUL UI & UX -->
-    <section class="section delight reveal">
-      <h2>Delightful UI & UX</h2>
-      <p class="sub">Small touches that make work feel smooth.</p>
-      <div class="grid-3">
-        <article class="card glow">
-          <h3>Keyboard-first</h3>
-          <p>Quick add, jump between sections, and mark done — without leaving the keys.</p>
-        </article>
-        <article class="card glow">
-          <h3>Micro-interactions</h3>
-          <p>Hover highlights, soft shadows, and tactile buttons provide instant feedback.</p>
-        </article>
-        <article class="card glow">
-          <h3>Dark-first design</h3>
-          <p>Comfortable contrast, consistent spacing, and readable typography.</p>
-        </article>
+    <!-- QUICK ACTIONS -->
+    <section class="quick-section">
+      <h2>Quick Actions</h2>
+      <div class="quick-grid">
+        <a href="{% url 'analytics' %}" class="quick-card">
+          <div class="quick-icon">📊</div>
+          <span>Analytics</span>
+        </a>
+        <a href="{% url 'team' %}" class="quick-card">
+          <div class="quick-icon">👥</div>
+          <span>Team</span>
+        </a>
+        <a href="{% url 'templates' %}" class="quick-card">
+          <div class="quick-icon">🎨</div>
+          <span>Templates</span>
+        </a>
+        <a href="{% url 'settings' %}" class="quick-card">
+          <div class="quick-icon">⚙️</div>
+          <span>Settings</span>
+        </a>
       </div>
     </section>
 
-    <!-- TEMPLATES -->
-    <section class="section templates reveal">
-      <div class="kicker">Start fast</div>
-      <h2>Built-in templates</h2>
-      <p class="sub">Kick off with a ready layout. Tweak fields, priorities, and colors.</p>
-
-      <div class="templates-grid">
-        <article class="template card glow">
-          <header>
-            <span class="pill">Personal</span>
-            <h3>Daily Focus</h3>
-          </header>
-          <ul>
-            <li>Today / Tomorrow lanes</li>
-            <li>Energy tags (Low / High)</li>
-            <li>Pomodoro counters</li>
-          </ul>
-          <a href="{% url 'guest_demo' %}?template=daily" class="btn ghost">Use this</a>
-        </article>
-
-        <article class="template card glow">
-          <header>
-            <span class="pill blue">Team</span>
-            <h3>Kanban Sprint</h3>
-          </header>
-          <ul>
-            <li>Backlog → In-Progress → Review → Done</li>
-            <li>Assignees & estimates</li>
-            <li>Sprint archive</li>
-          </ul>
-          <a href="{% url 'guest_demo' %}?template=sprint" class="btn ghost">Use this</a>
-        </article>
-
-        <article class="template card glow">
-          <header>
-            <span class="pill violet">Study</span>
-            <h3>Uni Planner</h3>
-          </header>
-          <ul>
-            <li>Courses, assignments, deadlines</li>
-            <li>Priority & difficulty</li>
-            <li>Revision schedule</li>
-          </ul>
-          <a href="{% url 'guest_demo' %}?template=study" class="btn ghost">Use this</a>
-        </article>
+    <!-- PRODUCTIVITY TIPS -->
+    <section class="tips-section">
+      <h2>Productivity Tips</h2>
+      <div class="tips-grid">
+        <div class="tip-card">
+          <div class="tip-icon">⚡</div>
+          <h3>Start Small</h3>
+          <p>Break large tasks into smaller, manageable chunks to maintain momentum.</p>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🎯</div>
+          <h3>Set Priorities</h3>
+          <p>Focus on high-impact tasks first. Use priority levels to stay organized.</p>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">⏰</div>
+          <h3>Time Blocking</h3>
+          <p>Allocate specific time slots for different types of work to improve focus.</p>
+        </div>
       </div>
     </section>
 
-    <!-- USE CASES -->
-    <section class="section usecases reveal">
-      <div class="kicker">Flexible by design</div>
-      <h2>Use cases that fit your flow</h2>
-
-      <div class="use-grid">
-        <article class="card glow">
-          <h3>Research hub</h3>
-          <p>Collect sources, tag insights, and turn highlights into tasks.</p>
-          <ul class="ticks">
-            <li>Tags & backlinks</li>
-            <li>Graph exploration</li>
-            <li>Citation notes</li>
-          </ul>
-        </article>
-        <article class="card glow">
-          <h3>Content pipeline</h3>
-          <p>From idea → draft → review → publish with due dates and owners.</p>
-          <ul class="ticks">
-            <li>Status fields</li>
-            <li>Review checklist</li>
-            <li>Publish calendar</li>
-          </ul>
-        </article>
-        <article class="card glow">
-          <h3>Job hunt tracker</h3>
-          <p>Track companies, contacts, interviews, and follow-ups in one place.</p>
-          <ul class="ticks">
-            <li>Company cards</li>
-            <li>Reminder emails</li>
-            <li>Offer comparisons</li>
-          </ul>
-        </article>
+    <!-- RECENT BOARDS -->
+    <section class="boards-section">
+      <div class="section-header">
+        <h2>Your Boards</h2>
+        <a href="{% url 'boards' %}" class="view-all">View All →</a>
       </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="section faq reveal">
-      <div class="kicker">Quick answers</div>
-      <h2>FAQ</h2>
-      <div class="faq-list">
-        <details class="card">
-          <summary>Is there a free plan?</summary>
-          <p>Yes. Personal boards, templates, and email digests are free.</p>
-        </details>
-        <details class="card">
-          <summary>Can I import from Trello or Jira?</summary>
-          <p>CSV imports are supported; Jira/Trello imports via Zapier.</p>
-        </details>
-        <details class="card">
-          <summary>Do you have a mobile app?</summary>
-          <p>A responsive PWA works offline; native apps are in progress.</p>
-        </details>
+      <div class="boards-preview">
+        {% for board in recent_boards|slice:":3" %}
+        <div class="board-preview">
+          <div class="board-type">{{ board.get_board_type_display }}</div>
+          <h3>{{ board.title }}</h3>
+          <p>{{ board.get_task_count }} tasks</p>
+          <a href="{% url 'tidy_tree' %}?board={{ board.id }}" class="board-link">Open →</a>
+        </div>
+        {% empty %}
+        <div class="empty-boards">
+          <div class="empty-icon">📋</div>
+          <p>No boards yet. Create your first board to get started!</p>
+          <a href="{% url 'boards' %}" class="btn cta">Create Board</a>
+        </div>
+        {% endfor %}
       </div>
     </section>
   </main>
@@ -244,6 +175,29 @@
     <div class="copy muted">© {% now "Y" %} To-Do. All rights reserved.</div>
   </footer>
 
+  <!-- Contact Widget -->
+  <div class="contact-widget" id="contactWidget">
+    <button class="contact-btn" id="contactBtn">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+        <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4l4 4 4-4h4c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+      </svg>
+    </button>
+    <div class="contact-menu" id="contactMenu">
+      <a href="https://wa.me/1234567890" target="_blank" class="contact-option whatsapp">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.893 3.488"/>
+        </svg>
+      </a>
+      <a href="mailto:support@todo-app.com" class="contact-option gmail">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+          <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-.904.732-1.636 1.636-1.636h.273L12 10.91l10.091-7.09h.273c.904 0 1.636.732 1.636 1.636z"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <script src="{% static 'js/theme-loader.js' %}"></script>
   <script src="{% static 'js/home.js' %}?v=64"></script>
+  <script src="{% static 'js/contact-widget.js' %}"></script>
 </body>
 </html>

@@ -1,0 +1,206 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Team Collaboration • To-Do</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'css/theme.css' %}" rel="stylesheet">
+  <link href="{% static 'css/home.css' %}" rel="stylesheet">
+  <link href="{% static 'css/team.css' %}" rel="stylesheet">
+</head>
+<body class="themed">
+  {% include "workspace/header.html" %}
+
+  <main class="team">
+    <div class="container">
+      <header class="page-header">
+        <div class="header-content">
+          <h1>Team Collaboration</h1>
+          <p>Share boards, assign tasks, and work together seamlessly.</p>
+        </div>
+        <button class="btn primary" id="inviteBtn">
+          <span class="icon">👥</span>
+          Invite Team Member
+        </button>
+      </header>
+
+      <!-- Team Overview -->
+      <section class="team-overview">
+        <div class="overview-card">
+          <div class="overview-stat">
+            <div class="stat-value">{{ team_members|length }}</div>
+            <div class="stat-label">Team Members</div>
+          </div>
+          <div class="overview-stat">
+            <div class="stat-value">{{ shared_boards|length }}</div>
+            <div class="stat-label">Shared Boards</div>
+          </div>
+          <div class="overview-stat">
+            <div class="stat-value">{{ active_collaborations }}</div>
+            <div class="stat-label">Active Projects</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team Members -->
+      <section class="team-members">
+        <h2>Team Members</h2>
+        <div class="members-grid">
+          {% for member in team_members %}
+          <div class="member-card">
+            <div class="member-avatar">
+              {{ member.username|first|upper }}
+            </div>
+            <div class="member-info">
+              <h3>{{ member.get_full_name|default:member.username }}</h3>
+              <p>{{ member.email }}</p>
+              <div class="member-stats">
+                <span class="stat">{{ member.assigned_tasks.count }} tasks</span>
+                <span class="stat">{{ member.owned_boards.count }} boards</span>
+              </div>
+            </div>
+            <div class="member-actions">
+              <button class="btn ghost small">View Profile</button>
+              <button class="btn ghost small">Message</button>
+            </div>
+          </div>
+          {% empty %}
+          <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <h3>No team members yet</h3>
+            <p>Invite colleagues to start collaborating on projects.</p>
+            <button class="btn primary" onclick="document.getElementById('inviteBtn').click()">
+              Invite Your First Member
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Shared Boards -->
+      <section class="shared-boards">
+        <h2>Shared Boards</h2>
+        <div class="boards-grid">
+          {% for board in shared_boards %}
+          <div class="board-card">
+            <div class="board-header">
+              <h3>{{ board.title }}</h3>
+              <div class="board-type">{{ board.get_board_type_display }}</div>
+            </div>
+            <p class="board-description">{{ board.description|default:"No description" }}</p>
+            <div class="board-collaborators">
+              <div class="collaborator-avatars">
+                <div class="avatar owner" title="{{ board.owner.username }}">
+                  {{ board.owner.username|first|upper }}
+                </div>
+                {% for collaborator in board.shared_with.all|slice:":3" %}
+                <div class="avatar" title="{{ collaborator.username }}">
+                  {{ collaborator.username|first|upper }}
+                </div>
+                {% endfor %}
+                {% if board.shared_with.count > 3 %}
+                <div class="avatar more">+{{ board.shared_with.count|add:"-3" }}</div>
+                {% endif %}
+              </div>
+              <div class="board-stats">
+                <span>{{ board.get_task_count }} tasks</span>
+                <span>Updated {{ board.updated_at|timesince }} ago</span>
+              </div>
+            </div>
+            <div class="board-actions">
+              <a href="{% url 'tidy_tree' %}?board={{ board.id }}" class="btn ghost small">Open Board</a>
+              <button class="btn ghost small" onclick="manageAccess('{{ board.id }}')">Manage Access</button>
+            </div>
+          </div>
+          {% empty %}
+          <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <h3>No shared boards</h3>
+            <p>Share your boards with team members to start collaborating.</p>
+            <a href="{% url 'boards' %}" class="btn primary">Go to My Boards</a>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Recent Activity -->
+      <section class="recent-activity">
+        <h2>Recent Team Activity</h2>
+        <div class="activity-feed">
+          {% for activity in recent_activities %}
+          <div class="activity-item">
+            <div class="activity-avatar">
+              {{ activity.user.username|first|upper }}
+            </div>
+            <div class="activity-content">
+              <p>
+                <strong>{{ activity.user.username }}</strong>
+                {{ activity.action }}
+                <strong>{{ activity.target }}</strong>
+              </p>
+              <time>{{ activity.timestamp|timesince }} ago</time>
+            </div>
+          </div>
+          {% empty %}
+          <div class="empty-activity">
+            <p>No recent team activity to show.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Invite Modal -->
+  <div class="modal" id="inviteModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Invite Team Member</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="inviteForm">
+          <div class="form-group">
+            <label for="inviteEmail">Email Address</label>
+            <input type="email" id="inviteEmail" class="input" placeholder="colleague@company.com" required>
+          </div>
+          <div class="form-group">
+            <label for="inviteMessage">Personal Message (Optional)</label>
+            <textarea id="inviteMessage" class="textarea" rows="3" placeholder="Join our team to collaborate on projects..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="inviteBoards" checked>
+              Share my existing boards with this member
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="sendInvite()">Send Invitation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Widget -->
+  <div class="contact-widget" id="contactWidget">
+    <button class="contact-btn" id="contactBtn">
+      <span class="contact-icon">💬</span>
+    </button>
+    <div class="contact-menu" id="contactMenu">
+      <a href="https://wa.me/1234567890" target="_blank" class="contact-option whatsapp">
+        <span class="option-icon">📱</span>
+      </a>
+      <a href="mailto:support@todo-app.com" class="contact-option gmail">
+        <span class="option-icon">📧</span>
+      </a>
+    </div>
+  </div>
+
+  <script src="{% static 'js/team.js' %}"></script>
+  <script src="{% static 'js/contact-widget.js' %}"></script>
+</body>
+</html>

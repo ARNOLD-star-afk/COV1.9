@@ -21,7 +21,9 @@
       </button>
       <div class="dropdown" id="profileMenu" role="menu" hidden>
         <a class="drop-item" href="{% url 'profile' %}">Profile</a>
-        <a class="drop-item" href="#">Settings</a>
+        <a class="drop-item" href="{% url 'settings' %}">Settings</a>
+        <a class="drop-item" href="{% url 'help' %}">Help</a>
+        <div class="dropdown-divider"></div>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
           <button class="drop-item danger" type="submit">Log out</button>
@@ -38,8 +40,14 @@
       <button class="drawer-close" id="drawerClose" aria-label="Close">✕</button>
     </div>
     <nav class="drawer-nav">
-      <a href="{% url 'boards' %}" class="menu-link">My boards</a>
-      <!-- more items later -->
+      <a href="{% url 'home' %}" class="menu-link">🏠 Home</a>
+      <a href="{% url 'boards' %}" class="menu-link">📋 My Boards</a>
+      <a href="{% url 'analytics' %}" class="menu-link">📊 Analytics</a>
+      <a href="{% url 'team' %}" class="menu-link">👥 Team</a>
+      <a href="{% url 'templates' %}" class="menu-link">🎨 Templates</a>
+      <div class="menu-divider"></div>
+      <a href="{% url 'settings' %}" class="menu-link">⚙️ Settings</a>
+      <a href="{% url 'help' %}" class="menu-link">❓ Help</a>
     </nav>
   </aside>
 </header>

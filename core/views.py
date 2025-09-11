@@ -27,6 +27,8 @@ from django.utils import timezone
 
 from .forms import RegisterForm
 from .models import Board, Task, UserProfile
+from django.db.models import Count, Q, Avg
+from datetime import datetime, timedelta
 
 
 def landing(request: HttpRequest) -> HttpResponse:
@@ -96,6 +98,151 @@ def home(request: HttpRequest) -> HttpResponse:
         'completed_tasks': completed_tasks,
     }
     return render(request, 'workspace/home.html', context)
+
+
+@login_required
+def analytics(request: HttpRequest) -> HttpResponse:
+    """
+    Analytics dashboard with productivity metrics and insights.
+    """
+    # Calculate date ranges
+    today = timezone.now().date()
+    week_ago = today - timedelta(days=7)
+    month_ago = today - timedelta(days=30)
+    
+    # Basic metrics
+    total_tasks = Task.objects.filter(board__owner=request.user, is_deleted=False).count()
+    completed_tasks = Task.objects.filter(
+        board__owner=request.user, 
+        is_deleted=False, 
+        is_done=True
+    ).count()
+    
+    # Weekly metrics
+    tasks_this_week = Task.objects.filter(
+        board__owner=request.user,
+        is_deleted=False,
+        created_at__gte=week_ago
+    ).count()
+    
+    # Completion rate
+    completion_rate = (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
+    
+    # Calculate trends (simplified)
+    completion_trend = 5.2  # Mock data - in real app, calculate vs previous period
+    
+    # Daily average
+    avg_daily_tasks = tasks_this_week / 7 if tasks_this_week > 0 else 0
+    
+    # Current streak (mock data)
+    current_streak = 5
+    
+    # Peak productivity day
+    peak_day = "Tuesday"
+    peak_tasks = 8
+    
+    # Overdue tasks
+    overdue_tasks = Task.objects.filter(
+        board__owner=request.user,
+        is_deleted=False,
+        is_done=False,
+        due_date__lt=timezone.now()
+    ).count()
+    
+    # High priority pending
+    high_priority_pending = Task.objects.filter(
+        board__owner=request.user,
+        is_deleted=False,
+        is_done=False,
+        priority='high'
+    ).count()
+    
+    context = {
+        'total_tasks': total_tasks,
+        'completion_rate': round(completion_rate, 1),
+        'completion_trend': completion_trend,
+        'tasks_this_week': tasks_this_week,
+        'avg_daily_tasks': round(avg_daily_tasks, 1),
+        'current_streak': current_streak,
+        'peak_day': peak_day,
+        'peak_tasks': peak_tasks,
+        'overdue_tasks': overdue_tasks,
+        'high_priority_pending': high_priority_pending,
+    }
+    return render(request, 'workspace/analytics.html', context)
+
+
+@login_required
+def team(request: HttpRequest) -> HttpResponse:
+    """
+    Team collaboration page with member management and shared boards.
+    """
+    # Get team members (users who share boards with current user)
+    shared_boards = Board.objects.filter(
+        Q(shared_with=request.user) | Q(owner=request.user)
+    ).distinct()
+    
+    team_members = set()
+    for board in shared_boards:
+        team_members.add(board.owner)
+        team_members.update(board.shared_with.all())
+    
+    # Remove current user from team members
+    team_members.discard(request.user)
+    
+    # Active collaborations
+    active_collaborations = shared_boards.filter(is_archived=False).count()
+    
+    # Recent activities (mock data)
+    recent_activities = [
+        {
+            'user': request.user,
+            'action': 'completed task',
+            'target': 'Review pull request',
+            'timestamp': timezone.now() - timedelta(hours=2)
+        },
+        # Add more mock activities as needed
+    ]
+    
+    context = {
+        'team_members': list(team_members),
+        'shared_boards': shared_boards[:10],  # Limit to 10 for display
+        'active_collaborations': active_collaborations,
+        'recent_activities': recent_activities,
+    }
+    return render(request, 'workspace/team.html', context)
+
+
+@login_required
+def templates_gallery(request: HttpRequest) -> HttpResponse:
+    """
+    Templates gallery with pre-built project templates.
+    """
+    # In a real app, templates would be stored in database
+    # For now, we'll pass template data to the frontend
+    return render(request, 'workspace/templates.html')
+
+
+@login_required
+def settings_page(request: HttpRequest) -> HttpResponse:
+    """
+    Settings page with user preferences and integrations.
+    """
+    profile, created = UserProfile.objects.get_or_create(user=request.user)
+    
+    context = {
+        'profile': profile,
+        'user': request.user,
+    }
+    return render(request, 'workspace/settings.html', context)
+
+
+@login_required
+def help_page(request: HttpRequest) -> HttpResponse:
+    """
+    Help and documentation page.
+    """
+    return render(request, 'workspace/help.html')
 
 
 @login_required

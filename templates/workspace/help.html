@@ -1,0 +1,365 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Help & Documentation • To-Do</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'css/theme.css' %}" rel="stylesheet">
+  <link href="{% static 'css/home.css' %}" rel="stylesheet">
+  <link href="{% static 'css/help.css' %}" rel="stylesheet">
+</head>
+<body class="themed">
+  {% include "workspace/header.html" %}
+
+  <main class="help">
+    <div class="container">
+      <header class="page-header">
+        <h1>Help & Documentation</h1>
+        <p>Everything you need to know to get the most out of your workspace.</p>
+        
+        <!-- Search Bar -->
+        <div class="search-container">
+          <input type="text" id="helpSearch" class="search-input" placeholder="Search for help topics...">
+          <button class="search-btn">🔍</button>
+        </div>
+      </header>
+
+      <div class="help-layout">
+        <!-- Help Navigation -->
+        <nav class="help-nav">
+          <div class="nav-section">
+            <h3>Getting Started</h3>
+            <a href="#quick-start" class="nav-link active">Quick Start Guide</a>
+            <a href="#first-board" class="nav-link">Creating Your First Board</a>
+            <a href="#basic-tasks" class="nav-link">Managing Tasks</a>
+          </div>
+          
+          <div class="nav-section">
+            <h3>Features</h3>
+            <a href="#board-types" class="nav-link">Board Types</a>
+            <a href="#collaboration" class="nav-link">Team Collaboration</a>
+            <a href="#templates" class="nav-link">Using Templates</a>
+            <a href="#integrations" class="nav-link">Integrations</a>
+          </div>
+          
+          <div class="nav-section">
+            <h3>Advanced</h3>
+            <a href="#keyboard-shortcuts" class="nav-link">Keyboard Shortcuts</a>
+            <a href="#automation" class="nav-link">Automation</a>
+            <a href="#api" class="nav-link">API Documentation</a>
+          </div>
+          
+          <div class="nav-section">
+            <h3>Support</h3>
+            <a href="#troubleshooting" class="nav-link">Troubleshooting</a>
+            <a href="#contact" class="nav-link">Contact Support</a>
+            <a href="#feedback" class="nav-link">Send Feedback</a>
+          </div>
+        </nav>
+
+        <!-- Help Content -->
+        <div class="help-content">
+          <!-- Quick Start Guide -->
+          <section class="help-section active" id="quick-start">
+            <h2>Quick Start Guide</h2>
+            <p class="section-intro">Get up and running with your new workspace in just a few minutes.</p>
+            
+            <div class="steps-container">
+              <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                  <h3>Create Your First Board</h3>
+                  <p>Start by creating a board to organize your tasks. Choose from different view types like Kanban, Mind Map, or Tidy Tree.</p>
+                  <a href="{% url 'boards' %}" class="btn ghost small">Create Board</a>
+                </div>
+              </div>
+              
+              <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                  <h3>Add Your Tasks</h3>
+                  <p>Click the "+" button to add tasks. Set priorities, due dates, and organize them into columns or hierarchies.</p>
+                </div>
+              </div>
+              
+              <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                  <h3>Invite Your Team</h3>
+                  <p>Share your boards with colleagues and start collaborating. Assign tasks and track progress together.</p>
+                  <a href="{% url 'team' %}" class="btn ghost small">Manage Team</a>
+                </div>
+              </div>
+            </div>
+            
+            <div class="video-container">
+              <div class="video-placeholder">
+                <div class="play-button">▶️</div>
+                <p>Watch: Getting Started in 3 Minutes</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Board Types -->
+          <section class="help-section" id="board-types">
+            <h2>Board Types</h2>
+            <p class="section-intro">Choose the right view for your workflow and thinking style.</p>
+            
+            <div class="feature-grid">
+              <div class="feature-card">
+                <div class="feature-icon">📋</div>
+                <h3>Kanban Boards</h3>
+                <p>Classic column-based organization perfect for workflow management and sprint planning.</p>
+                <ul class="feature-list">
+                  <li>Drag and drop between columns</li>
+                  <li>Customizable workflow stages</li>
+                  <li>WIP limits and swimlanes</li>
+                </ul>
+              </div>
+              
+              <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <h3>Mind Maps</h3>
+                <p>Visual thinking tool for brainstorming, planning, and exploring relationships between ideas.</p>
+                <ul class="feature-list">
+                  <li>Force-directed graph layout</li>
+                  <li>Infinite canvas for large projects</li>
+                  <li>Visual connections between tasks</li>
+                </ul>
+              </div>
+              
+              <div class="feature-card">
+                <div class="feature-icon">🌳</div>
+                <h3>Tidy Trees</h3>
+                <p>Hierarchical structure with drag-to-indent functionality for nested project organization.</p>
+                <ul class="feature-list">
+                  <li>Unlimited nesting levels</li>
+                  <li>Collapsible sections</li>
+                  <li>Drag to reorder and indent</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Keyboard Shortcuts -->
+          <section class="help-section" id="keyboard-shortcuts">
+            <h2>Keyboard Shortcuts</h2>
+            <p class="section-intro">Speed up your workflow with these handy keyboard shortcuts.</p>
+            
+            <div class="shortcuts-grid">
+              <div class="shortcut-category">
+                <h3>General</h3>
+                <div class="shortcut-list">
+                  <div class="shortcut-item">
+                    <kbd>Ctrl</kbd> + <kbd>N</kbd>
+                    <span>New task</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>Ctrl</kbd> + <kbd>S</kbd>
+                    <span>Save changes</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>Ctrl</kbd> + <kbd>/</kbd>
+                    <span>Search tasks</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>Esc</kbd>
+                    <span>Close modal/cancel</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="shortcut-category">
+                <h3>Navigation</h3>
+                <div class="shortcut-list">
+                  <div class="shortcut-item">
+                    <kbd>G</kbd> + <kbd>H</kbd>
+                    <span>Go to home</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>G</kbd> + <kbd>B</kbd>
+                    <span>Go to boards</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>G</kbd> + <kbd>T</kbd>
+                    <span>Go to team</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>G</kbd> + <kbd>S</kbd>
+                    <span>Go to settings</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="shortcut-category">
+                <h3>Task Management</h3>
+                <div class="shortcut-list">
+                  <div class="shortcut-item">
+                    <kbd>Enter</kbd>
+                    <span>Edit selected task</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>Space</kbd>
+                    <span>Mark task complete</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>Del</kbd>
+                    <span>Delete task</span>
+                  </div>
+                  <div class="shortcut-item">
+                    <kbd>↑</kbd> <kbd>↓</kbd>
+                    <span>Navigate tasks</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Troubleshooting -->
+          <section class="help-section" id="troubleshooting">
+            <h2>Troubleshooting</h2>
+            <p class="section-intro">Common issues and their solutions.</p>
+            
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary>Tasks not saving or syncing</summary>
+                <div class="faq-content">
+                  <p>If your tasks aren't saving properly, try these steps:</p>
+                  <ol>
+                    <li>Check your internet connection</li>
+                    <li>Refresh the page and try again</li>
+                    <li>Clear your browser cache and cookies</li>
+                    <li>Try using an incognito/private browsing window</li>
+                  </ol>
+                  <p>If the problem persists, please contact support with details about your browser and operating system.</p>
+                </div>
+              </details>
+              
+              <details class="faq-item">
+                <summary>Board not loading or showing blank screen</summary>
+                <div class="faq-content">
+                  <p>This usually indicates a JavaScript error or connectivity issue:</p>
+                  <ol>
+                    <li>Hard refresh the page (Ctrl+F5 or Cmd+Shift+R)</li>
+                    <li>Disable browser extensions temporarily</li>
+                    <li>Check the browser console for error messages</li>
+                    <li>Try a different browser</li>
+                  </ol>
+                </div>
+              </details>
+              
+              <details class="faq-item">
+                <summary>Can't invite team members or sharing not working</summary>
+                <div class="faq-content">
+                  <p>Team collaboration issues can be resolved by:</p>
+                  <ol>
+                    <li>Verifying the email address is correct</li>
+                    <li>Checking if the invitee already has an account</li>
+                    <li>Ensuring you have permission to share the board</li>
+                    <li>Asking the invitee to check their spam folder</li>
+                  </ol>
+                </div>
+              </details>
+              
+              <details class="faq-item">
+                <summary>Performance issues or slow loading</summary>
+                <div class="faq-content">
+                  <p>To improve performance:</p>
+                  <ol>
+                    <li>Close unnecessary browser tabs</li>
+                    <li>Archive completed boards you no longer need</li>
+                    <li>Use a modern browser (Chrome, Firefox, Safari, Edge)</li>
+                    <li>Check if other applications are using bandwidth</li>
+                  </ol>
+                </div>
+              </details>
+            </div>
+          </section>
+
+          <!-- Contact Support -->
+          <section class="help-section" id="contact">
+            <h2>Contact Support</h2>
+            <p class="section-intro">Need more help? We're here to assist you.</p>
+            
+            <div class="contact-options">
+              <div class="contact-card">
+                <div class="contact-icon">💬</div>
+                <h3>Live Chat</h3>
+                <p>Get instant help from our support team during business hours.</p>
+                <button class="btn primary">Start Chat</button>
+              </div>
+              
+              <div class="contact-card">
+                <div class="contact-icon">📧</div>
+                <h3>Email Support</h3>
+                <p>Send us a detailed message and we'll get back to you within 24 hours.</p>
+                <a href="mailto:support@todo-app.com" class="btn ghost">Send Email</a>
+              </div>
+              
+              <div class="contact-card">
+                <div class="contact-icon">📚</div>
+                <h3>Knowledge Base</h3>
+                <p>Browse our comprehensive collection of guides and tutorials.</p>
+                <button class="btn ghost">Browse Articles</button>
+              </div>
+            </div>
+            
+            <div class="support-form">
+              <h3>Send us a message</h3>
+              <form id="supportForm">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="supportSubject">Subject</label>
+                    <select id="supportSubject" class="select">
+                      <option value="">Select a topic</option>
+                      <option value="bug">Bug Report</option>
+                      <option value="feature">Feature Request</option>
+                      <option value="account">Account Issues</option>
+                      <option value="billing">Billing Question</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="supportPriority">Priority</label>
+                    <select id="supportPriority" class="select">
+                      <option value="low">Low</option>
+                      <option value="medium" selected>Medium</option>
+                      <option value="high">High</option>
+                      <option value="urgent">Urgent</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="supportMessage">Message</label>
+                  <textarea id="supportMessage" class="textarea" rows="6" placeholder="Describe your issue or question in detail..."></textarea>
+                </div>
+                <button type="submit" class="btn primary">Send Message</button>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Contact Widget -->
+  <div class="contact-widget" id="contactWidget">
+    <button class="contact-btn" id="contactBtn">
+      <span class="contact-icon">💬</span>
+    </button>
+    <div class="contact-menu" id="contactMenu">
+      <a href="https://wa.me/1234567890" target="_blank" class="contact-option whatsapp">
+        <span class="option-icon">📱</span>
+      </a>
+      <a href="mailto:support@todo-app.com" class="contact-option gmail">
+        <span class="option-icon">📧</span>
+      </a>
+    </div>
+  </div>
+
+  <script src="{% static 'js/help.js' %}"></script>
+  <script src="{% static 'js/contact-widget.js' %}"></script>
+</body>
+</html>
