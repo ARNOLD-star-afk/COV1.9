@@ -65,59 +65,7 @@
   <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
   <script id="seed-data" type="application/json">{{ seed_json|default_if_none:""|safe }}</script>
 
-  <!-- ЛОГИКА ХЕДЕРА: гамбургер/дропдаун -->
-  <script defer>
-  document.addEventListener('DOMContentLoaded', () => {
-    const burger      = document.getElementById('hamburger');
-    const drawer      = document.getElementById('drawer');
-    const drawerBack  = document.getElementById('drawerBack');
-    const drawerClose = document.getElementById('drawerClose');
 
-    const profileBtn  = document.getElementById('profileBtn');
-    const profileMenu = document.getElementById('profileMenu');
-
-    function openDrawer(){
-      drawer.classList.add('is-open');
-      drawerBack.classList.add('is-show');
-      drawer.setAttribute('aria-hidden','false');
-      burger?.setAttribute('aria-expanded','true');
-      document.body.classList.add('drawer-open');
-    }
-    function closeDrawer(){
-      drawer.classList.remove('is-open');
-      drawerBack.classList.remove('is-show');
-      drawer.setAttribute('aria-hidden','true');
-      burger?.setAttribute('aria-expanded','false');
-      document.body.classList.remove('drawer-open');
-    }
-
-    burger?.addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation();
-      (drawer.classList.contains('is-open') ? closeDrawer() : openDrawer());
-    });
-    drawerClose?.addEventListener('click', closeDrawer);
-    drawerBack?.addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') { closeDrawer(); closeProfile(); } });
-
-    function closeProfile(){
-      if(profileMenu){ profileMenu.classList.remove('is-open'); }
-      if(profileBtn){ profileBtn.setAttribute('aria-expanded','false'); }
-    }
-
-    profileBtn?.addEventListener('click', (e)=> {
-      e.preventDefault(); e.stopPropagation();
-      const open = profileBtn.getAttribute('aria-expanded') === 'true';
-      profileBtn.setAttribute('aria-expanded', String(!open));
-      profileMenu?.classList.toggle('is-open');
-    });
-
-    document.addEventListener('click', (e)=>{
-      if (profileMenu && profileBtn &&
-          !profileMenu.contains(e.target) && !profileBtn.contains(e.target)){
-        closeProfile();
-      }
-    });
-  });
-  </script>
 
   <!-- Граф дерева -->
   <script src="{% static 'js/tidy.js' %}?v=402" defer></script>

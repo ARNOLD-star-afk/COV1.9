@@ -20,7 +20,7 @@
         <span class="chev">▾</span>
       </button>
       <div class="dropdown" id="profileMenu" role="menu" hidden>
-        <a class="drop-item" href="#">Edit profile</a>
+        <a class="drop-item" href="{% url 'profile' %}">Profile</a>
         <a class="drop-item" href="#">Settings</a>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
@@ -73,11 +73,13 @@
     e?.stopPropagation();
     const willOpen = profileMenu.hidden;
     profileMenu.hidden = !willOpen;
+    profileMenu.style.display = willOpen ? 'block' : 'none';
     profileBtn.setAttribute('aria-expanded', String(willOpen));
   }
   function closeAll(){
     closeDrawer();
     profileMenu.hidden = true;
+    profileMenu.style.display = 'none';
     profileBtn.setAttribute('aria-expanded','false');
   }
 

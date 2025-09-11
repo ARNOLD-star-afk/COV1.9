@@ -67,14 +67,12 @@
 /* ===== Links ===== */
 .link{
   fill:none;
-  stroke-width:3px;
-  opacity:.9;
+  stroke:#9ca3af;
+  stroke-width:2px;
+  opacity:.8;
   transition:stroke .3s ease, opacity .3s ease, stroke-width .2s ease;
 }
-.link.state-pending{stroke:#000000}
-.link.state-done{stroke:#22c55e}
-.link.state-overdue{stroke:#ef4444}
-.link:hover{stroke-width:4px}
+.link:hover{stroke-width:3px;opacity:1}
 
 /* ===== Root groups & nodes ===== */
 .rootG{
@@ -96,22 +94,29 @@
 /* Enhanced card design */
 .node .card{
   fill:#ffffff;
-  stroke-width:2px;
-  rx:12; ry:12;
-  filter:drop-shadow(0 8px 25px rgba(0,0,0,.15));
+  stroke:#e5e7eb;
+  stroke-width:1px;
+  rx:16; ry:16;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.1));
   transition:all .3s ease;
 }
 .node:hover .card{
-  filter:drop-shadow(0 12px 35px rgba(0,0,0,.25));
-  transform:translateY(-2px);
+  filter:drop-shadow(0 8px 20px rgba(0,0,0,.15));
+  stroke:#d1d5db;
 }
-.node.state-pending .card{stroke:#000000; fill:#f8f9fa;}
-.node.state-done .card{stroke:#22c55e; fill:#f0fff4;}
-.node.state-overdue .card{stroke:#ef4444; fill:#fef2f2;}
+.node.done .card{stroke:#10b981; fill:#f0fdf4;}
 
-.node .title{fill:#0b0b0b!important;font-weight:800;font-size:15px;letter-spacing:.2px}
-.node .desc{fill:#1f2937!important;font-size:12.5px;opacity:.92}
-.node.done .title,.node.done .desc{opacity:.55;text-decoration:line-through}
+.node .title{fill:#1f2937!important;font-weight:600;font-size:14px;letter-spacing:0}
+.node .desc{fill:#64748b!important;font-size:11px;opacity:.8}
+.node .due{fill:#9ca3af!important;font-size:10px;opacity:.7}
+.node.done .title,.node.done .desc,.node.done .due{opacity:.5;text-decoration:line-through}
+
+.btn-check{fill:#f0fdf4;stroke:#10b981;}
+.btn-check:hover{fill:#dcfce7;}
+.btn-close{fill:#fef2f2;stroke:#ef4444;}
+.btn-close:hover{fill:#fee2e2;}
+.btn-check-icon{fill:#10b981;}
+.btn-close-icon{fill:#ef4444;}
 
 /* caret */
 .caret{
@@ -150,38 +155,33 @@
 }
 
 /* SVG Action buttons */
-.action-btn{
-  transition:all .2s ease;
+.btn-add, .btn-edit, .btn-delete {
+  fill: #f8fafc;
+  stroke: #e2e8f0;
+  stroke-width: 1px;
+  transition: all .2s ease;
+  cursor: pointer;
 }
-.action-btn:hover{
-  transform:scale(1.1);
+.btn-add:hover {
+  fill: #f0fdf4;
+  stroke: #10b981;
 }
-.btn-bg{
-  fill:#ffffff;
-  stroke:#e5e7eb;
-  stroke-width:1.5px;
-  transition:all .2s ease;
+.btn-edit:hover {
+  fill: #eff6ff;
+  stroke: #3b82f6;
 }
-.btn-bg:hover{
-  fill:#f3f4f6;
-  stroke:#d1d5db;
+.btn-delete:hover {
+  fill: #fef2f2;
+  stroke: #ef4444;
 }
-.btn-bg.danger{
-  fill:#fef2f2;
-  stroke:#fecaca;
+.btn-add-icon, .btn-edit-icon, .btn-delete-icon {
+  fill: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  pointer-events: none;
 }
-.btn-bg.danger:hover{
-  fill:#fee2e2;
-  stroke:#fca5a5;
-}
-.action-btn text{
-  fill:#374151;
-  font-size:12px;
-  font-weight:600;
-  pointer-events:none;
-}
-.del-btn text{
-  fill:#dc2626;
+.btn-delete-icon {
+  fill: #dc2626;
 }
 
 /* нижнее меню выключено */
@@ -203,13 +203,13 @@
 /* ===== Modal editor ===== */
 .editor{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,92vw);background:#fff;color:#0b1222;border:1px solid rgba(0,0,0,.12);border-radius:16px;padding:16px 16px 14px;box-shadow:0 24px 70px rgba(0,0,0,.35);z-index:900}
 .editor[hidden]{display:none}
-.editor label{display:block;font-size:.9rem;color:#3c4056;margin:8px 0 4px}
-#editorInput,#editorDesc,#editorDue{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#f8f9fb;color:#0b1222;outline:none}
-#editorDesc{min-height:96px;resize:vertical}
+.editor-panel h3{margin:0 0 16px;font-size:1.2rem;font-weight:800}
+.editor-panel input, .editor-panel textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#f8f9fb;color:#0b1222;outline:none;margin-bottom:12px;box-sizing:border-box}
+.editor-panel textarea{min-height:96px;resize:vertical;font-family:inherit}
 .editor-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-.editor .btn.primary{border:0;background:linear-gradient(180deg,#a78bfa,#7c3aed);color:#fff;font-weight:800;box-shadow:0 8px 30px rgba(124,58,237,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.editor .btn.primary{border:0;background:linear-gradient(180deg,#a78bfa,#7c3aed);color:#fff;font-weight:800;box-shadow:0 8px 30px rgba(124,58,237,.35),inset 0 1px 0 rgba(255,255,255,.35);padding:8px 16px;border-radius:8px;cursor:pointer}
 .editor .btn.primary:hover{filter:brightness(1.05)}
-.editor .btn.ghost{background:#fff;color:#111;border:1px solid rgba(0,0,0,.15);font-weight:700}
+.editor .btn.ghost{background:#fff;color:#111;border:1px solid rgba(0,0,0,.15);font-weight:700;padding:8px 16px;border-radius:8px;cursor:pointer}
 
 .btn.small{padding:6px 10px;border-radius:10px}
 
@@ -220,18 +220,20 @@
   align-items:center;
 }
 
-/* ===== Calendar modal ===== */
+/* ===== Calendar modal (demo style) ===== */
 .modal-back{position:fixed;inset:0;background:rgba(3,7,18,.6);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:1000}
-.modal{width:310px;background:var(--panel);border:1px solid var(--ring);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal{width:310px;background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;padding:12px}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 12px 12px}
 .cal-wd,.cal-day{text-align:center;padding:8px 0;border-radius:10px}
-.cal-wd{color:var(--muted);font-weight:600}
-.cal-day{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer}
+.cal-wd{color:#9fb0d9;font-weight:600}
+.cal-day{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer;color:#e7ecf7}
 .cal-day:hover{border-color:rgba(91,140,255,.6)}
 .cal-day.out{opacity:.35}
 .cal-day.sel{background:rgba(127,91,255,.25);border-color:rgba(127,91,255,.6)}
 .cal-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px}
+.fake-date{display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#e7ecf7;border-radius:12px;padding:10px 12px;margin-bottom:12px;width:100%;box-sizing:border-box}
+.fake-date .muted{color:#9fb0d9}
 
 /* ================== NAVBAR FIX / DRAWER / DROPDOWN ================== */
 
