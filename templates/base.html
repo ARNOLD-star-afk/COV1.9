@@ -23,7 +23,7 @@
       <!-- Brand: home for authed, landing for guests -->
       <a class="brand"
          href="{% if request.user.is_authenticated %}{% url 'home' %}{% else %}{% url 'landing' %}{% endif %}">
-        To‑Do
+        {% block navbar_title %}To‑Do{% endblock %}
       </a>
 
       <nav class="nav">

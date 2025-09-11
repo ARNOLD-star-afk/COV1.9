@@ -8,7 +8,9 @@
     </button>
 
     <!-- Center brand -->
-    <a class="brand" href="{% url 'home' %}">To-Do</a>
+    <a class="brand" href="{% url 'home' %}">
+      {% block navbar_title %}To-Do{% endblock %}
+    </a>
 
     <!-- Right: profile dropdown -->
     <div class="profile-wrap">

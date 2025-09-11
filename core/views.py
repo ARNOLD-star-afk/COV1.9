@@ -391,7 +391,6 @@ def api_board_tree(request: HttpRequest, board_id: str) -> JsonResponse:
 
 
 @login_required
-@csrf_exempt  # TODO: Add CSRF protection in production
 @require_POST
 def api_save_node_pos(request: HttpRequest) -> JsonResponse:
     """
@@ -467,7 +466,6 @@ def register(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
-@csrf_exempt  # TODO: Add CSRF protection
 def api_create_task(request: HttpRequest) -> JsonResponse:
     """
     API endpoint: Create a new task.
@@ -525,7 +523,6 @@ def api_create_task(request: HttpRequest) -> JsonResponse:
 
 @login_required
 @require_POST
-@csrf_exempt
 def api_update_task(request: HttpRequest, task_id: str) -> JsonResponse:
     """
     API endpoint: Update an existing task.
@@ -576,7 +573,6 @@ def api_update_task(request: HttpRequest, task_id: str) -> JsonResponse:
 
 @login_required
 @require_POST
-@csrf_exempt
 def api_delete_task(request: HttpRequest, task_id: str) -> JsonResponse:
     """
     API endpoint: Soft delete a task.
