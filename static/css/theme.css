@@ -23,7 +23,6 @@
 /* ===== Base & global hue shift ===== */
 html,body{height:100%}
 
-/* ⬇️ Перенесли hueCycle на html, чтобы захватывать fixed-фоновые слои */
 html{
   animation: hueCycle 36s linear infinite;
   will-change: filter;
@@ -35,8 +34,14 @@ body{
   color:var(--text);
   background:#070f1f;
 }
-/* add .no-hue to body if you ever want to disable the hue rotation */
-body.no-hue, body.no-hue + * { animation: none; }
+
+/* Static background - stops color changing */
+html.static-bg {
+  animation: none !important;
+  filter: hue-rotate(0deg) !important;
+}
+
+
 
 /* ===== Themed layered background ===== */
 body.themed{
@@ -54,7 +59,7 @@ body.themed::before,
 body.themed::after{
   content:"";
   position:fixed; inset:-15%;
-  pointer-events:none; filter:inherit; /* ⬅ hue наследуется от html */
+  pointer-events:none; filter:inherit;
   backface-visibility:hidden;
 }
 
@@ -83,10 +88,10 @@ body.themed::after{ z-index:-1;
   background:
     radial-gradient(1100px 700px at 70% -10%, rgba(127,91,255,.10), transparent 60%),
     radial-gradient(1200px 800px at -10% 30%, rgba(91,140,255,.08), transparent 65%);
-  background-repeat:no-repeat;             /* ⬅ без повторов, чтобы не было полос */
+  background-repeat:no-repeat;
   animation: waveShift 28s ease-in-out infinite alternate;
   will-change: background-position, filter;
-  filter:inherit;                          /* ⬅ hue наследуется от html */
+  filter:inherit;
   backface-visibility:hidden;
 }
 
@@ -114,6 +119,8 @@ body.bg-grid::after{
   0%   { background-position: 0 0, 0 0; }
   100% { background-position: 60px -40px, -80px 60px; }
 }
+
+
 
 /* ===== Layout header helpers (unchanged) ===== */
 .container{max-width:1100px; margin:0 auto; padding:0 20px}

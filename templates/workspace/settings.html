@@ -7,12 +7,13 @@
   <title>Settings • To-Do</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="{% static 'css/theme.css' %}" rel="stylesheet">
-  <link href="{% static 'css/light-theme.css' %}" rel="stylesheet">
   <link href="{% static 'css/home.css' %}" rel="stylesheet">
   <link href="{% static 'css/settings.css' %}" rel="stylesheet">
 </head>
 <body class="themed">
   {% include "workspace/header.html" %}
+  
+  <div class="bg-wave" aria-hidden="true"></div>
 
   <main class="settings">
     <div class="container">
@@ -344,6 +345,7 @@
     </div>
   </div>
 
+  <script src="{% static 'js/static-bg-loader.js' %}"></script>
   <script src="{% static 'js/settings.js' %}"></script>
   <script src="{% static 'js/contact-widget.js' %}"></script>
 </body>

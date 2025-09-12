@@ -23,11 +23,11 @@ function initializeSettingsPage() {
         });
     });
 
-    // Theme selection
+    // Theme selection (placeholder)
     const themeInputs = document.querySelectorAll('input[name="theme"]');
     themeInputs.forEach(input => {
         input.addEventListener('change', function() {
-            applyTheme(this.value);
+            console.log('Theme changed to:', this.value);
         });
     });
 
@@ -68,23 +68,7 @@ function initializeSettingsPage() {
     setupFormValidation();
 }
 
-function applyTheme(theme) {
-    const body = document.body;
-    
-    // Remove existing theme classes
-    body.classList.remove('light-theme');
-    
-    // Apply new theme
-    if (theme === 'light') {
-        body.classList.add('light-theme');
-    }
-    // Dark theme is default (no class needed)
-    
-    // Save to localStorage
-    localStorage.setItem('theme', theme);
-    
-    showNotification(`Theme changed to ${theme}`, 'success');
-}
+
 
 function connectIntegration(name, card) {
     const btn = card.querySelector('.btn');
@@ -303,37 +287,22 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
+
+
 function toggleStaticBackground(isStatic) {
-    const body = document.body;
+    const html = document.documentElement;
     
     if (isStatic) {
-        body.classList.add('static-bg');
-        // Stop any running animations
-        const waves = document.querySelectorAll('.bg-wave');
-        waves.forEach(wave => {
-            wave.style.animationPlayState = 'paused';
-        });
+        html.classList.add('static-bg');
     } else {
-        body.classList.remove('static-bg');
-        // Resume animations
-        const waves = document.querySelectorAll('.bg-wave');
-        waves.forEach(wave => {
-            wave.style.animationPlayState = 'running';
-        });
+        html.classList.remove('static-bg');
     }
     
     localStorage.setItem('staticBackground', isStatic);
+    showNotification(`Color animation ${isStatic ? 'stopped' : 'resumed'}`, 'success');
 }
 
 function loadSavedPreferences() {
-    // Load theme
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    const themeInput = document.querySelector(`input[name="theme"][value="${savedTheme}"]`);
-    if (themeInput) {
-        themeInput.checked = true;
-        applyTheme(savedTheme);
-    }
-    
     // Load static background preference
     const staticBg = localStorage.getItem('staticBackground') === 'true';
     const staticBgToggle = document.getElementById('staticBgToggle');
