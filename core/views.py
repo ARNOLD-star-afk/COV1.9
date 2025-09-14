@@ -328,6 +328,8 @@ def boards(request: HttpRequest) -> HttpResponse:
         boards_qs = boards_qs.filter(board_type=board_type)
     
     if search_query:
+        # Sanitize search query to prevent injection
+        search_query = search_query.strip()[:100]  # Limit length
         boards_qs = boards_qs.filter(
             title__icontains=search_query
         )
@@ -381,7 +383,7 @@ def tidy_tree(request: HttpRequest) -> HttpResponse:
             import uuid
             uuid.UUID(board_id)
             board = Board.objects.get(id=board_id, owner=request.user)
-        except (ValueError, Board.DoesNotExist):
+        except (ValueError, TypeError, Board.DoesNotExist):
             # Invalid UUID or board not found, fall back to default
             board = None
     
@@ -502,6 +504,7 @@ def list_view(request: HttpRequest) -> HttpResponse:
         'tasks': tasks,
         'priority_choices': Task.PRIORITY_CHOICES,
         'status_choices': Task.STATUS_CHOICES,
+        'now': timezone.now(),
     }
     return render(request, 'workspace/list_view.html', context)
 

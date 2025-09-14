@@ -28,7 +28,7 @@
         <h1>Welcome back, <span class="accent">{{ request.user.username }}</span></h1>
         <p class="hero-subtitle">Ready to tackle your tasks? Let's get productive.</p>
         
-        <a class="btn cta big" href="{% url 'boards' %}" id="openBoard">
+        <a class="btn cta big" href="{% url 'dashboard_view' %}" id="openBoard">
           <span class="cta-icon">↗</span>
           Open My Board
         </a>

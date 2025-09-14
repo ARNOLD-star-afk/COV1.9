@@ -232,10 +232,7 @@
         }
       });
       
-      // Request notification permission
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission();
-      }
+      // Notification permission removed
       
       // Load stats from localStorage
       const stats = JSON.parse(localStorage.getItem('focusStats') || '{}');

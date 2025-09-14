@@ -598,6 +598,25 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 
 ## 🔒 Security
 
+### Security Features
+- CSRF protection on all forms and API endpoints
+- SQL injection prevention with Django ORM
+- XSS protection with template auto-escaping
+- Secure password validation and hashing
+- Input sanitization and validation
+- Session security with secure cookies
+- Content Security Policy headers
+
+### Security Checklist for Production
+- [ ] Change SECRET_KEY in .env file
+- [ ] Set DEBUG=False
+- [ ] Configure HTTPS with SSL certificates
+- [ ] Set secure cookie flags
+- [ ] Enable security headers
+- [ ] Configure proper ALLOWED_HOSTS
+- [ ] Set up monitoring and logging
+- [ ] Regular security updates
+
 For security vulnerabilities, please email security@taskflow.com instead of using the issue tracker.
 
 ## 📝 License

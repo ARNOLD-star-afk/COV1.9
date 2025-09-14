@@ -1,5 +1,3 @@
-/* static/css/theme.css */
-
 /* ===== Theme variables ===== */
 :root{
   --bg:#0b1222;
@@ -15,7 +13,6 @@
   --panel:rgba(255,255,255,.06);
   --radius:22px;
 
-  /* cursor spotlight position (updated via JS if needed) */
   --mx:50%;
   --my:30%;
 }
@@ -35,13 +32,10 @@ body{
   background:#070f1f;
 }
 
-/* Static background - stops color changing */
 html.static-bg {
   animation: none !important;
   filter: hue-rotate(0deg) !important;
 }
-
-
 
 /* ===== Themed layered background ===== */
 body.themed{
@@ -54,7 +48,6 @@ body.themed{
   overflow-x:hidden;
 }
 
-/* floating soft blobs + cursor spotlight */
 body.themed::before,
 body.themed::after{
   content:"";
@@ -63,7 +56,6 @@ body.themed::after{
   backface-visibility:hidden;
 }
 
-/* ⬇️ blobs над волнами */
 body.themed::before{ z-index:-2;
   background:
     radial-gradient(600px 320px at 18% 28%, rgba(91,140,255,.12), transparent 70%),
@@ -73,7 +65,6 @@ body.themed::before{ z-index:-2;
   transform: translate3d(0,0,0);
 }
 body.themed::after{ z-index:-1;
-  /* spotlight follows the cursor using --mx/--my */
   background:
     radial-gradient(600px 420px at var(--mx) var(--my), rgba(127,91,255,.12), transparent 60%),
     radial-gradient(800px 520px at calc(var(--mx) + 10%) calc(var(--my) + 12%), rgba(91,140,255,.10), transparent 70%);
@@ -81,8 +72,7 @@ body.themed::after{ z-index:-1;
   transition: opacity .25s ease;
 }
 
-/* ===== Soft animated waves (transparent) ===== */
-/* волны под blobs, чтобы они не «съедали» кружки */
+/* ===== Soft animated waves ===== */
 .bg-wave{
   position:fixed; inset:0; z-index:-3; pointer-events:none;
   background:
@@ -95,7 +85,7 @@ body.themed::after{ z-index:-1;
   backface-visibility:hidden;
 }
 
-/* optional grid + vignette (enable with body.bg-grid) */
+/* optional grid */
 body.bg-grid::after{
   content:""; position:fixed; inset:0; z-index:-4; pointer-events:none;
   background-image:
@@ -120,9 +110,7 @@ body.bg-grid::after{
   100% { background-position: 60px -40px, -80px 60px; }
 }
 
-
-
-/* ===== Layout header helpers (unchanged) ===== */
+/* ===== Layout header ===== */
 .container{max-width:1100px; margin:0 auto; padding:0 20px}
 .site-header{
   position:sticky; top:0; z-index:20;
@@ -136,7 +124,7 @@ body.bg-grid::after{
 .nav{display:flex; gap:10px; align-items:center}
 .inline-form{display:inline; margin:0}
 
-/* ===== Buttons with soft glow ===== */
+/* ===== Buttons ===== */
 a.btn,button.btn{
   position:relative;
   display:inline-flex; align-items:center; gap:.5rem; cursor:pointer;
@@ -178,65 +166,36 @@ a.btn,button.btn{
   border-bottom: 1px solid rgba(91,140,255,.2);
   box-shadow: 0 4px 20px rgba(0,0,0,.3);
 }
+
+/* ===== FIXED NAVBAR: hamburger left, brand center, profile right ===== */
 .app-header .header-inner {
-  display: flex; align-items: center; justify-content: space-between;
-  max-width: 1200px; margin: 0 auto; padding: 16px 24px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: stretch;
+  padding: 16px 24px;
 }
-.site-header .header-inner {
-  display: flex; align-items: center; gap: 16px; padding: 14px 0;
+.app-header .hamburger {
+  position: static;
+  justify-self: start;
+  margin-left: 0;
 }
-.hamburger {
-  display: flex; flex-direction: column; gap: 3px;
-  background: rgba(91,140,255,.1); border: 1px solid rgba(91,140,255,.3);
-  cursor: pointer; padding: 10px; border-radius: 8px; transition: 0.3s;
+.app-header .brand {
+  position: static;
+  transform: none;
+  justify-self: center;
 }
-.hamburger:hover { background: rgba(91,140,255,.2); }
-.hamburger span {
-  width: 18px; height: 2px; background: var(--blue); border-radius: 1px; transition: 0.3s;
+.app-header .profile-wrap {
+  position: relative;
+  justify-self: end;
 }
-.brand { font-size: 1.5rem; font-weight: 800; color: var(--blue); text-shadow: 0 0 10px rgba(91,140,255,.3); }
-.nav-actions {
-  display: flex; gap: 8px; align-items: center;
+.app-header .dropdown {
+  right: 0;
+  left: auto;
 }
-.nav-btn {
-  background: rgba(91,140,255,.15); border: 1px solid rgba(91,140,255,.3);
-  color: var(--blue); padding: 10px 14px; border-radius: 8px;
-  cursor: pointer; transition: 0.3s; font-size: 16px; font-weight: 600;
-}
-.nav-btn:hover {
-  background: rgba(91,140,255,.25); box-shadow: 0 0 15px rgba(91,140,255,.4);
-}
-.profile-wrap { position: relative; }
-.profile-btn {
-  display: flex; align-items: center; gap: 10px;
-  background: rgba(91,140,255,.1); border: 1px solid rgba(91,140,255,.3);
-  color: var(--text); cursor: pointer; padding: 10px 16px;
-  border-radius: 25px; transition: 0.3s;
-}
-.profile-btn:hover { background: rgba(91,140,255,.2); }
-.avatar { font-size: 20px; }
-.uname { font-weight: 600; }
-.chev { font-size: 14px; }
-.dropdown {
-  position: absolute; top: 100%; right: 0; min-width: 200px;
-  background: rgba(11,18,34,.95); border: 1px solid rgba(91,140,255,.3);
-  border-radius: 12px; padding: 12px; margin-top: 8px;
-  box-shadow: 0 20px 40px rgba(0,0,0,.5); backdrop-filter: blur(20px);
-}
-.drop-item {
-  display: block; width: 100%; padding: 12px 16px;
-  color: var(--text); text-decoration: none; border: none;
-  background: none; border-radius: 8px; cursor: pointer;
-  transition: 0.3s; text-align: left; font-weight: 500;
-}
-.drop-item:hover { background: rgba(91,140,255,.2); }
-.drop-item.danger { color: var(--red); }
-.dropdown-divider {
-  height: 1px; background: rgba(91,140,255,.3); margin: 12px 0;
-}
-.drawer-back {
-  position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 25;
-}
+
+/* ===== Drawer ===== */
+.drawer-back {position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 25;}
 .drawer {
   position: fixed; top: 0; left: 0; width: 300px; height: 100vh;
   background: rgba(11,18,34,.95); border-right: 1px solid rgba(91,140,255,.3);
@@ -267,9 +226,7 @@ a.btn,button.btn{
   background: rgba(91,140,255,.2); border-color: rgba(91,140,255,.4);
   box-shadow: 0 4px 15px rgba(91,140,255,.2);
 }
-.menu-divider {
-  height: 1px; background: rgba(91,140,255,.3); margin: 20px 0;
-}
+.menu-divider {height: 1px; background: rgba(91,140,255,.3); margin: 20px 0;}
 
 /* ===== Modals ===== */
 .modal {
@@ -314,9 +271,7 @@ a.btn,button.btn{
   outline: none; border-color: var(--blue);
   box-shadow: 0 0 15px rgba(91,140,255,.4);
 }
-#taskForm textarea {
-  min-height: 100px; resize: vertical;
-}
+#taskForm textarea {min-height: 100px; resize: vertical;}
 .modal-actions {
   display: flex; gap: 1rem; justify-content: flex-end;
   margin-top: 2rem; padding-top: 1rem;
@@ -343,17 +298,22 @@ a.btn,button.btn{
 .mini-calendar .calendar-nav span {
   color: var(--blue); font-weight: 700; font-size: 1.1rem;
 }
-.calendar-grid .weekdays {
+.calendar-grid {
   display: grid; grid-template-columns: repeat(7, 1fr);
-  gap: 4px; font-size: 0.8rem; color: var(--blue);
-  text-align: center; padding: 1rem 0;
-  border-bottom: 1px solid rgba(91,140,255,.3);
-  margin-bottom: 1rem; font-weight: 600;
+  gap: 4px;
+}
+.calendar-grid .weekdays {
+  display: contents; font-size: 0.8rem; color: var(--blue);
+  text-align: center; font-weight: 600;
+}
+.weekdays > * {
+  padding: 8px; border-bottom: 1px solid rgba(91,140,255,.3);
+  margin-bottom: 8px;
 }
 .calendar-day {
-  display: inline-block; width: 36px; height: 36px;
-  line-height: 36px; text-align: center; cursor: pointer;
-  border-radius: 8px; margin: 2px; font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; cursor: pointer;
+  border-radius: 8px; font-size: 0.9rem;
   color: var(--text); transition: 0.3s;
   border: 1px solid transparent;
 }
@@ -361,9 +321,7 @@ a.btn,button.btn{
   background: rgba(91,140,255,.3); color: white;
   border-color: var(--blue); box-shadow: 0 0 10px rgba(91,140,255,.4);
 }
-.calendar-day.other-month {
-  color: var(--muted); opacity: 0.4;
-}
+.calendar-day.other-month {color: var(--muted); opacity: 0.4;}
 .calendar-day.today {
   background: rgba(91,140,255,.4); font-weight: 700;
   border-color: var(--blue); box-shadow: 0 0 15px rgba(91,140,255,.5);

@@ -22,13 +22,13 @@
   <header class="app-header">
     <div class="header-inner">
       <button class="hamburger" id="hamburger">
-        <span></span><span></span><span></span>
+        <svg width="20" height="16" viewBox="0 0 20 16" fill="none">
+          <rect width="20" height="2" fill="#5b8cff"/>
+          <rect y="7" width="20" height="2" fill="#5b8cff"/>
+          <rect y="14" width="20" height="2" fill="#5b8cff"/>
+        </svg>
       </button>
-      <a class="brand" href="{% url 'home' %}">{% block navbar_title %}TaskFlow{% endblock %}</a>
-      <div class="nav-actions">
-        <button class="nav-btn" onclick="openCalendarModal()" title="Quick Calendar">📅</button>
-        <button class="nav-btn" onclick="openTaskModal()" title="Add Task">+</button>
-      </div>
+      <a class="brand" href="{% url 'list_view' %}">{% block navbar_title %}To-Do{% endblock %}</a>
       <div class="profile-wrap">
         <button class="profile-btn" id="profileBtn">
           <span class="avatar">👤</span>
@@ -55,7 +55,7 @@
       <nav class="drawer-nav">
         <a href="{% url 'home' %}" class="menu-link">🏠 Home</a>
         <a href="{% url 'boards' %}" class="menu-link">📋 Boards</a>
-        <a href="{% url 'list_view' %}" class="menu-link">📝 List View</a>
+        <a href="{% url 'list_view' %}" class="menu-link">📝 To-Do List</a>
         <a href="{% url 'calendar_view' %}" class="menu-link">📅 Calendar</a>
         <a href="{% url 'dashboard_view' %}" class="menu-link">📊 Dashboard</a>
         <a href="{% url 'focus_view' %}" class="menu-link">🎯 Focus</a>
@@ -101,6 +101,7 @@
         <button class="modal-close" id="closeTaskModal">✕</button>
       </div>
       <form id="taskForm">
+        {% csrf_token %}
         <input type="text" id="taskTitle" placeholder="Task title" required>
         <textarea id="taskNotes" placeholder="Notes (optional)"></textarea>
         <select id="taskPriority">
@@ -137,6 +138,9 @@
   </div>
 
   <script>
+  // CSRF token for AJAX requests
+  const csrfToken = '{{ csrf_token }}';
+  
   // Header functionality
   document.addEventListener('DOMContentLoaded', () => {
     const hamburger = document.getElementById('hamburger');
@@ -230,7 +234,17 @@
       const startDate = new Date(firstDay);
       startDate.setDate(startDate.getDate() - firstDay.getDay());
 
-      grid.innerHTML = '<div class="weekdays">Sun Mon Tue Wed Thu Fri Sat</div>';
+      // Add weekday headers
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      grid.innerHTML = '';
+      
+      weekdays.forEach(day => {
+        const headerEl = document.createElement('div');
+        headerEl.className = 'weekday-header';
+        headerEl.textContent = day;
+        headerEl.style.cssText = 'padding: 8px; color: var(--blue); font-weight: 600; text-align: center; font-size: 0.8rem;';
+        grid.appendChild(headerEl);
+      });
       
       for (let i = 0; i < 42; i++) {
         const date = new Date(startDate);
@@ -239,7 +253,6 @@
         const dayEl = document.createElement('div');
         dayEl.className = 'calendar-day';
         dayEl.textContent = date.getDate();
-        dayEl.style.cursor = 'pointer';
         
         if (date.getMonth() !== month) dayEl.classList.add('other-month');
         if (date.toDateString() === new Date().toDateString()) dayEl.classList.add('today');

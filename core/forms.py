@@ -90,6 +90,11 @@ class RegisterForm(UserCreationForm):
         if len(username) < 3:
             raise forms.ValidationError("Username must be at least 3 characters long.")
         
+        # Check for potentially dangerous characters
+        import re
+        if not re.match(r'^[a-zA-Z0-9@.+_-]+$', username):
+            raise forms.ValidationError("Username contains invalid characters.")
+        
         return username
     
     def save(self, commit=True):
