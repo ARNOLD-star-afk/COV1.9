@@ -23,24 +23,89 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ------- type meta -------
   const TYPE_INFO = {
-    mind:    {icon:'🧠', label:'Mind map',  color:'linear-gradient(135deg, rgba(127,91,255,.2), rgba(127,91,255,.05))'},
-    tree:    {icon:'🌳', label:'Tidy tree', color:'linear-gradient(135deg, rgba(77,201,152,.2), rgba(77,201,152,.05))'},
-    graph:   {icon:'🕸️', label:'Graph',    color:'linear-gradient(135deg, rgba(255,177,91,.2), rgba(255,177,91,.05))'},
-    table:   {icon:'📊', label:'Table',     color:'linear-gradient(135deg, rgba(91,140,255,.2), rgba(91,140,255,.05))'},
-    columns: {icon:'🧱', label:'Columns',   color:'linear-gradient(135deg, rgba(255,91,126,.2), rgba(255,91,126,.05))'}
+    kanban:    {icon:'🧱', label:'Kanban',     color:'linear-gradient(135deg, rgba(255,91,126,.2), rgba(255,91,126,.05))'},
+    list:      {icon:'📋', label:'List',       color:'linear-gradient(135deg, rgba(91,140,255,.2), rgba(91,140,255,.05))'},
+    calendar:  {icon:'📅', label:'Calendar',   color:'linear-gradient(135deg, rgba(255,177,91,.2), rgba(255,177,91,.05))'},
+    dashboard: {icon:'📊', label:'Dashboard',  color:'linear-gradient(135deg, rgba(127,91,255,.2), rgba(127,91,255,.05))'},
+    mindmap:   {icon:'🧠', label:'Mind map',   color:'linear-gradient(135deg, rgba(255,91,255,.2), rgba(255,91,255,.05))'},
+    mind:      {icon:'🧠', label:'Mind map',   color:'linear-gradient(135deg, rgba(255,91,255,.2), rgba(255,91,255,.05))'},
+    tree:      {icon:'🌳', label:'Tidy tree',  color:'linear-gradient(135deg, rgba(77,201,152,.2), rgba(77,201,152,.05))'},
+    focus:     {icon:'🎯', label:'Focus',      color:'linear-gradient(135deg, rgba(255,127,91,.2), rgba(255,127,91,.05))'}
   };
 
-  // ------- State (localStorage) -------
-  let boards = load() || [];
+  // ------- State (Django backend) -------
+  let boards = window.INITIAL_BOARDS || [];
   let editingId = null;
   let filterType = 'all';
 
-  function load(){
-    try { return JSON.parse(localStorage.getItem('todo.boards')); }
-    catch { return null; }
+  async function loadBoards(){
+    try {
+      const response = await fetch('/api/boards/');
+      if (response.ok) {
+        boards = await response.json();
+        console.log('Loaded boards:', boards);
+        render();
+      } else {
+        console.error('Failed to load boards:', response.status);
+        // Fallback to empty array
+        boards = [];
+        render();
+      }
+    } catch (error) {
+      console.error('Failed to load boards:', error);
+      boards = [];
+      render();
+    }
   }
-  function saveState(){
-    localStorage.setItem('todo.boards', JSON.stringify(boards));
+
+  async function createBoard(boardData) {
+    try {
+      console.log('Creating board:', boardData);
+      const response = await fetch('/api/boards/create/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify(boardData)
+      });
+      console.log('Create response:', response.status);
+      if (response.ok) {
+        const newBoard = await response.json();
+        console.log('New board created:', newBoard);
+        boards.unshift(newBoard);
+        render();
+        return newBoard;
+      } else {
+        const errorText = await response.text();
+        console.error('Create failed:', errorText);
+      }
+    } catch (error) {
+      console.error('Failed to create board:', error);
+    }
+  }
+
+  function getCSRFToken() {
+    const token = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (token) return token.value;
+    const metaToken = document.querySelector('meta[name="csrf-token"]');
+    if (metaToken) return metaToken.getAttribute('content');
+    return getCookie('csrftoken');
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
   }
 
   // ------- GLOBAL DROPDOWN (portal in <body>) -------
@@ -61,9 +126,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bind actions
     GLOBAL_DD.querySelector('.rename').onclick = () => openModal('rename', board);
     GLOBAL_DD.querySelector('.retype').onclick = () => openModal('retype', board);
-    GLOBAL_DD.querySelector('.delete').onclick = () => {
-      boards = boards.filter(x => x.id !== board.id);
-      saveState(); render(); hideDropdown();
+    GLOBAL_DD.querySelector('.delete').onclick = async () => {
+      if (confirm('Are you sure you want to delete this board?')) {
+        try {
+          const response = await fetch(`/api/boards/${board.id}/delete/`, {
+            method: 'POST',
+            headers: {
+              'X-CSRFToken': getCSRFToken()
+            }
+          });
+          if (response.ok) {
+            boards = boards.filter(x => x.id !== board.id);
+            render();
+          }
+        } catch (error) {
+          console.error('Failed to delete board:', error);
+        }
+      }
+      hideDropdown();
     };
   }
 
@@ -116,11 +196,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // ------- Helpers -------
   function hrefForBoard(type, id){
     const map = {
-      tree: ROUTES.tree || ROUTES.tidy || '#',
-      columns: ROUTES.columns || '#',
-      table: ROUTES.table || '#',
+      tree: ROUTES.tree || '#',
+      kanban: ROUTES.kanban || '#',
+      list: ROUTES.list || '#',
+      calendar: ROUTES.calendar || '#',
+      dashboard: ROUTES.dashboard || '#',
       mind: ROUTES.mind || '#',
-      graph: ROUTES.graph || '#'
+      mindmap: ROUTES.mind || '#',
+      focus: ROUTES.focus || '#'
     };
     const base = map[type] || '#';
     if (base === '#' || !base) return '#';
@@ -153,13 +236,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // badges
     const typeBadge = node.querySelector('.badge.type');
-    typeBadge.textContent = `${TYPE_INFO[b.type].icon} ${TYPE_INFO[b.type].label}`;
-    typeBadge.title = TYPE_INFO[b.type].label;
+    const typeInfo = TYPE_INFO[b.type] || TYPE_INFO['list'];
+    typeBadge.textContent = `${typeInfo.icon} ${typeInfo.label}`;
+    typeBadge.title = typeInfo.label;
 
     node.querySelector('.badge.date').textContent = b.created;
 
     // mid background hint per type
-    node.querySelector('.card-mid').style.background = TYPE_INFO[b.type].color;
+    node.querySelector('.card-mid').style.background = typeInfo.color;
 
     // footer
     node.querySelector('.pill.tasks').textContent = `${b.tasks ?? 0} tasks`;
@@ -190,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ------- Modal helpers -------
   function selectedType(){
     const r = [...typeGrid.querySelectorAll('input[name="btype"]')].find(i => i.checked);
-    return r ? r.value : 'columns';
+    return r ? r.value : 'list';
   }
   function selectType(t){
     const card = typeGrid.querySelector(`.type-card[data-type="${t}"]`);
@@ -219,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
       title.textContent = 'Create board';
       nameI.value = '';
       descI.value = '';
-      selectType(filterType === 'all' ? 'columns' : filterType);
+      selectType(filterType === 'all' ? 'kanban' : filterType);
       save.textContent = 'Create';
     }else{
       editingId = board.id;
@@ -250,7 +334,11 @@ document.addEventListener('DOMContentLoaded', () => {
   back.addEventListener('click', closeModal);
 
   // Save on click
-  save.addEventListener('click', saveOrUpdate);
+  save.addEventListener('click', (e) => {
+    e.preventDefault();
+    console.log('Save button clicked');
+    saveOrUpdate();
+  });
   // Save on Enter in the name field
   nameI.addEventListener('keydown', (e) => {
     if(e.key === 'Enter'){ e.preventDefault(); saveOrUpdate(); }
@@ -260,29 +348,42 @@ document.addEventListener('DOMContentLoaded', () => {
     if(!modal.hidden && e.key === 'Escape'){ closeModal(); }
   });
 
-  function saveOrUpdate(){
+  async function saveOrUpdate(){
     const name = (nameI.value || '').trim() || 'Untitled';
     const desc = (descI.value || '').trim();
     const type = selectedType();
 
     if(editingId){
-      const i = boards.findIndex(b => b.id === editingId);
-      if(i > -1){
-        boards[i].name = name;
-        boards[i].type = type;
-        boards[i].desc = desc;
+      // Update existing board
+      try {
+        const response = await fetch(`/api/boards/${editingId}/update/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+          },
+          body: JSON.stringify({ title: name, description: desc, board_type: type })
+        });
+        if (response.ok) {
+          const updatedBoard = await response.json();
+          const i = boards.findIndex(b => b.id === editingId);
+          if (i > -1) {
+            boards[i] = updatedBoard;
+          }
+          render();
+        }
+      } catch (error) {
+        console.error('Failed to update board:', error);
       }
-    }else{
-      boards.unshift({
-        id: String(Date.now() + Math.random()),
-        name,
-        desc,
-        type,
-        tasks: 0,
-        created: new Date().toISOString().slice(0,10)
+    } else {
+      // Create new board
+      await createBoard({
+        title: name,
+        description: desc,
+        board_type: type
       });
     }
-    saveState(); render(); closeModal();
+    closeModal();
   }
 
   chipBar?.addEventListener('click', (e) => {
@@ -295,6 +396,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   searchInput?.addEventListener('input', render);
 
-  // initial paint
-  render();
+  // initial load
+  if (boards.length > 0) {
+    render(); // Use initial data
+  }
+  loadBoards(); // Then load fresh data
 });

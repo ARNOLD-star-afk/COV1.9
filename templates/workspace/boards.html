@@ -13,6 +13,7 @@
   <link href="{% static 'css/theme.css' %}?v=14" rel="stylesheet">
   <link href="{% static 'css/boards.css' %}?v=5" rel="stylesheet">
   <link href="{% static 'css/home.css' %}?v=83" rel="stylesheet">
+  <meta name="csrf-token" content="{{ csrf_token }}">
 
   <style>
     body.themed .bg-wave{position:fixed; inset:0; z-index:-1}
@@ -42,11 +43,13 @@
 
     <nav class="filters">
       <button class="chip is-active" data-type="all">All</button>
-      <button class="chip" data-type="columns">🧱 Columns</button>
-      <button class="chip" data-type="table">📊 Table</button>
+      <button class="chip" data-type="kanban">🧱 Kanban</button>
+      <button class="chip" data-type="list">📋 List</button>
+      <button class="chip" data-type="calendar">📅 Calendar</button>
+      <button class="chip" data-type="dashboard">📊 Dashboard</button>
       <button class="chip" data-type="mind">🧠 Mind map</button>
       <button class="chip" data-type="tree">🌳 Tidy tree</button>
-      <button class="chip" data-type="graph">🕸️ Graph</button>
+      <button class="chip" data-type="focus">🎯 Focus</button>
     </nav>
 
     <section id="boardGrid" class="grid" aria-live="polite"></section>
@@ -61,6 +64,7 @@
     </div>
 
     <div class="modal-body">
+      {% csrf_token %}
       <label class="field">
         <span>Name</span>
         <input id="boardName" type="text" maxlength="60" placeholder="e.g., Sprint Q3 or Research hub">
@@ -74,11 +78,13 @@
       <div class="field">
         <span>Type</span>
         <div class="type-grid" id="typeGrid" role="radiogroup" aria-label="Board type">
-          <label class="type-card" data-type="columns"><input type="radio" name="btype" value="columns"><div class="icon">🧱</div><div class="t">Columns</div></label>
-          <label class="type-card" data-type="table"><input type="radio" name="btype" value="table"><div class="icon">📊</div><div class="t">Table</div></label>
-          <label class="type-card" data-type="mind"><input type="radio" name="btype" value="mind"><div class="icon">🧠</div><div class="t">Mind map</div></label>
+          <label class="type-card" data-type="kanban"><input type="radio" name="btype" value="kanban"><div class="icon">🧱</div><div class="t">Kanban</div></label>
+          <label class="type-card" data-type="list"><input type="radio" name="btype" value="list" checked><div class="icon">📋</div><div class="t">List</div></label>
+          <label class="type-card" data-type="calendar"><input type="radio" name="btype" value="calendar"><div class="icon">📅</div><div class="t">Calendar</div></label>
+          <label class="type-card" data-type="dashboard"><input type="radio" name="btype" value="dashboard"><div class="icon">📊</div><div class="t">Dashboard</div></label>
+          <label class="type-card" data-type="mindmap"><input type="radio" name="btype" value="mindmap"><div class="icon">🧠</div><div class="t">Mind map</div></label>
           <label class="type-card" data-type="tree"><input type="radio" name="btype" value="tree"><div class="icon">🌳</div><div class="t">Tidy tree</div></label>
-          <label class="type-card" data-type="graph"><input type="radio" name="btype" value="graph"><div class="icon">🕸️</div><div class="t">Graph</div></label>
+          <label class="type-card" data-type="focus"><input type="radio" name="btype" value="focus"><div class="icon">🎯</div><div class="t">Focus</div></label>
         </div>
       </div>
     </div>
@@ -118,15 +124,18 @@
     </article>
   </template>
 
-  <!-- Routes map exposed for static JS -->
+  <!-- Routes map and initial data exposed for static JS -->
   <script>
     window.ROUTES = {
-      tree: "{% url 'tidy_tree' %}",      // Tidy tree page
-      columns: "#",                       // TODO
-      table: "#",
-      mind: "{% url 'mind_map' %}",       // NEW: Mind map page
-      graph: "#"
+      tree: "{% url 'tidy_tree' %}",
+      kanban: "#",
+      list: "{% url 'list_view' %}",
+      calendar: "{% url 'calendar_view' %}",
+      dashboard: "{% url 'dashboard_view' %}",
+      mind: "{% url 'mind_map' %}",
+      focus: "{% url 'focus_view' %}"
     };
+    window.INITIAL_BOARDS = {{ boards_json|safe }};
   </script>
 
   <!-- Contact Widget -->
@@ -152,6 +161,7 @@
 
   <script src="{% static 'js/home.js' %}?v=64"></script>
   <script src="{% static 'js/boards.js' %}?v=6"></script>
+  <script src="{% static 'js/boards-simple.js' %}"></script>
   <script src="{% static 'js/contact-widget.js' %}"></script>
 </body>
 </html>

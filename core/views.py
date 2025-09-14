@@ -340,8 +340,21 @@ def boards(request: HttpRequest) -> HttpResponse:
     page_number = request.GET.get('page')
     boards = paginator.get_page(page_number)
     
+    # Convert boards to JSON for JavaScript
+    boards_json = []
+    for board in boards:
+        boards_json.append({
+            'id': str(board.id),
+            'name': board.title,
+            'desc': board.description,
+            'type': board.board_type,
+            'tasks': board.task_stats['total'],
+            'created': board.created_at.strftime('%Y-%m-%d'),
+        })
+    
     context = {
         'boards': boards,
+        'boards_json': json.dumps(boards_json),
         'board_types': Board.BOARD_TYPES,
         'current_type': board_type,
         'search_query': search_query,
@@ -443,6 +456,245 @@ def tidy_tree(request: HttpRequest) -> HttpResponse:
         'is_demo': request.GET.get("demo") == "1"
     }
     return render(request, 'workspace/tidy_tree.html', context)
+
+
+@login_required
+def list_view(request: HttpRequest) -> HttpResponse:
+    """
+    List view - clean, prioritized task list with filtering and sorting.
+    
+    Displays tasks in a simple list format with priority indicators,
+    due dates, and completion status. Supports filtering and sorting.
+    """
+    board_id = request.GET.get('board')
+    board = None
+    
+    if board_id:
+        try:
+            import uuid
+            uuid.UUID(board_id)
+            board = Board.objects.get(id=board_id, owner=request.user)
+        except (ValueError, Board.DoesNotExist):
+            board = None
+    
+    if not board:
+        board = Board.objects.filter(
+            owner=request.user,
+            board_type='list',
+            is_archived=False
+        ).order_by('-updated_at').first()
+        
+        if not board:
+            board = Board.objects.create(
+                title="My Task List",
+                board_type='list',
+                owner=request.user
+            )
+    
+    # Get tasks with filtering options
+    tasks = Task.objects.filter(
+        board=board,
+        is_deleted=False
+    ).select_related('parent').order_by('-priority', 'due_date', 'created_at')
+    
+    context = {
+        'board': board,
+        'tasks': tasks,
+        'priority_choices': Task.PRIORITY_CHOICES,
+        'status_choices': Task.STATUS_CHOICES,
+    }
+    return render(request, 'workspace/list_view.html', context)
+
+
+@login_required
+def calendar_view(request: HttpRequest) -> HttpResponse:
+    """
+    Calendar view - timeline-based task organization.
+    
+    Displays tasks on a calendar interface with due dates,
+    deadlines, and scheduling capabilities.
+    """
+    board_id = request.GET.get('board')
+    board = None
+    
+    if board_id:
+        try:
+            import uuid
+            uuid.UUID(board_id)
+            board = Board.objects.get(id=board_id, owner=request.user)
+        except (ValueError, Board.DoesNotExist):
+            board = None
+    
+    if not board:
+        board = Board.objects.filter(
+            owner=request.user,
+            board_type='calendar',
+            is_archived=False
+        ).order_by('-updated_at').first()
+        
+        if not board:
+            board = Board.objects.create(
+                title="My Calendar",
+                board_type='calendar',
+                owner=request.user
+            )
+    
+    # Get tasks with due dates for calendar display
+    tasks_with_dates = Task.objects.filter(
+        board=board,
+        is_deleted=False,
+        due_date__isnull=False
+    ).order_by('due_date')
+    
+    # Get tasks without dates
+    tasks_no_dates = Task.objects.filter(
+        board=board,
+        is_deleted=False,
+        due_date__isnull=True
+    ).order_by('-priority', 'created_at')
+    
+    context = {
+        'board': board,
+        'tasks_with_dates': tasks_with_dates,
+        'tasks_no_dates': tasks_no_dates,
+    }
+    return render(request, 'workspace/calendar_view.html', context)
+
+
+@login_required
+def dashboard_view(request: HttpRequest) -> HttpResponse:
+    """
+    Dashboard view - analytics and overview with visual charts.
+    
+    Provides comprehensive analytics, progress tracking,
+    and productivity insights with visual representations.
+    """
+    board_id = request.GET.get('board')
+    board = None
+    
+    if board_id:
+        try:
+            import uuid
+            uuid.UUID(board_id)
+            board = Board.objects.get(id=board_id, owner=request.user)
+        except (ValueError, Board.DoesNotExist):
+            board = None
+    
+    if not board:
+        board = Board.objects.filter(
+            owner=request.user,
+            board_type='dashboard',
+            is_archived=False
+        ).order_by('-updated_at').first()
+        
+        if not board:
+            board = Board.objects.create(
+                title="Project Dashboard",
+                board_type='dashboard',
+                owner=request.user
+            )
+    
+    # Calculate metrics
+    total_tasks = Task.objects.filter(board=board, is_deleted=False).count()
+    completed_tasks = Task.objects.filter(board=board, is_deleted=False, is_done=True).count()
+    pending_tasks = total_tasks - completed_tasks
+    
+    # Priority breakdown
+    priority_stats = {}
+    for priority, label in Task.PRIORITY_CHOICES:
+        priority_stats[priority] = Task.objects.filter(
+            board=board, is_deleted=False, priority=priority, is_done=False
+        ).count()
+    
+    # Status breakdown
+    status_stats = {}
+    for status, label in Task.STATUS_CHOICES:
+        status_stats[status] = Task.objects.filter(
+            board=board, is_deleted=False, status=status
+        ).count()
+    
+    # Recent activity
+    recent_tasks = Task.objects.filter(
+        board=board, is_deleted=False
+    ).order_by('-updated_at')[:10]
+    
+    # Overdue tasks
+    overdue_tasks = Task.objects.filter(
+        board=board,
+        is_deleted=False,
+        is_done=False,
+        due_date__lt=timezone.now()
+    ).count()
+    
+    completion_rate = (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
+    
+    context = {
+        'board': board,
+        'total_tasks': total_tasks,
+        'completed_tasks': completed_tasks,
+        'pending_tasks': pending_tasks,
+        'completion_rate': round(completion_rate, 1),
+        'priority_stats': priority_stats,
+        'status_stats': status_stats,
+        'recent_tasks': recent_tasks,
+        'overdue_tasks': overdue_tasks,
+    }
+    return render(request, 'workspace/dashboard_view.html', context)
+
+
+@login_required
+def focus_view(request: HttpRequest) -> HttpResponse:
+    """
+    Focus view - distraction-free single-task focus mode.
+    
+    Presents one task at a time with timer functionality
+    and minimal distractions for deep work sessions.
+    """
+    board_id = request.GET.get('board')
+    board = None
+    
+    if board_id:
+        try:
+            import uuid
+            uuid.UUID(board_id)
+            board = Board.objects.get(id=board_id, owner=request.user)
+        except (ValueError, Board.DoesNotExist):
+            board = None
+    
+    if not board:
+        board = Board.objects.filter(
+            owner=request.user,
+            board_type='focus',
+            is_archived=False
+        ).order_by('-updated_at').first()
+        
+        if not board:
+            board = Board.objects.create(
+                title="Focus Session",
+                board_type='focus',
+                owner=request.user
+            )
+    
+    # Get next task to focus on (highest priority, not done)
+    current_task = Task.objects.filter(
+        board=board,
+        is_deleted=False,
+        is_done=False
+    ).order_by('-priority', 'due_date', 'created_at').first()
+    
+    # Get upcoming tasks
+    upcoming_tasks = Task.objects.filter(
+        board=board,
+        is_deleted=False,
+        is_done=False
+    ).exclude(id=current_task.id if current_task else None).order_by('-priority', 'due_date')[:5]
+    
+    context = {
+        'board': board,
+        'current_task': current_task,
+        'upcoming_tasks': upcoming_tasks,
+    }
+    return render(request, 'workspace/focus_view.html', context)
 
 
 @login_required
@@ -605,6 +857,123 @@ def register(request: HttpRequest) -> HttpResponse:
         return redirect('login')
 
     return render(request, 'registration/register.html', {'form': form})
+
+
+# ============================================================================
+# API Endpoints for Board Management
+# ============================================================================
+
+@login_required
+@require_GET
+def api_list_boards(request: HttpRequest) -> JsonResponse:
+    """
+    API endpoint: List user's boards.
+    """
+    boards = Board.objects.filter(owner=request.user, is_archived=False).order_by('-updated_at')
+    
+    boards_data = []
+    for board in boards:
+        boards_data.append({
+            'id': str(board.id),
+            'name': board.title,
+            'desc': board.description,
+            'type': board.board_type,
+            'tasks': board.task_stats['total'],
+            'created': board.created_at.strftime('%Y-%m-%d'),
+            'updated': board.updated_at.isoformat()
+        })
+    
+    return JsonResponse(boards_data, safe=False)
+
+
+@login_required
+@require_POST
+def api_create_board(request: HttpRequest) -> JsonResponse:
+    """
+    API endpoint: Create a new board.
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+        title = payload.get('title', '').strip()
+        description = payload.get('description', '').strip()
+        board_type = payload.get('board_type', 'list')
+        
+        if not title:
+            return HttpResponseBadRequest("Title is required")
+        
+        board = Board.objects.create(
+            title=title,
+            description=description,
+            board_type=board_type,
+            owner=request.user
+        )
+        
+        return JsonResponse({
+            'id': str(board.id),
+            'name': board.title,
+            'desc': board.description,
+            'type': board.board_type,
+            'tasks': 0,
+            'created': board.created_at.strftime('%Y-%m-%d'),
+            'updated': board.updated_at.isoformat()
+        })
+        
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("Invalid JSON")
+    except Exception as e:
+        return HttpResponseBadRequest(f"Error creating board: {str(e)}")
+
+
+@login_required
+@require_POST
+def api_update_board(request: HttpRequest, board_id: str) -> JsonResponse:
+    """
+    API endpoint: Update an existing board.
+    """
+    try:
+        board = get_object_or_404(Board, id=board_id, owner=request.user)
+        payload = json.loads(request.body.decode('utf-8'))
+        
+        if 'title' in payload:
+            board.title = payload['title'].strip()
+        if 'description' in payload:
+            board.description = payload['description'].strip()
+        if 'board_type' in payload:
+            board.board_type = payload['board_type']
+        
+        board.save()
+        
+        return JsonResponse({
+            'id': str(board.id),
+            'name': board.title,
+            'desc': board.description,
+            'type': board.board_type,
+            'tasks': board.task_stats['total'],
+            'created': board.created_at.strftime('%Y-%m-%d'),
+            'updated': board.updated_at.isoformat()
+        })
+        
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("Invalid JSON")
+    except Exception as e:
+        return HttpResponseBadRequest(f"Error updating board: {str(e)}")
+
+
+@login_required
+@require_POST
+def api_delete_board(request: HttpRequest, board_id: str) -> JsonResponse:
+    """
+    API endpoint: Delete a board.
+    """
+    try:
+        board = get_object_or_404(Board, id=board_id, owner=request.user)
+        board.is_archived = True
+        board.save()
+        
+        return JsonResponse({'ok': True, 'id': str(board.id)})
+        
+    except Exception as e:
+        return HttpResponseBadRequest(f"Error deleting board: {str(e)}")
 
 
 # ============================================================================

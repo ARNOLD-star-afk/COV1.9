@@ -59,6 +59,10 @@ urlpatterns = [
     # Different View Types
     path('boards/tidy/', views.tidy_tree, name='tidy_tree'),
     path('boards/mind/', views.mind_map, name='mind_map'),
+    path('boards/list/', views.list_view, name='list_view'),
+    path('boards/calendar/', views.calendar_view, name='calendar_view'),
+    path('boards/dashboard/', views.dashboard_view, name='dashboard_view'),
+    path('boards/focus/', views.focus_view, name='focus_view'),
     
     # New Pages
     path('analytics/', views.analytics, name='analytics'),
@@ -74,6 +78,12 @@ urlpatterns = [
     # Mind Map API
     path('api/boards/<str:board_id>/tree/', views.api_board_tree, name='api_board_tree'),
     path('api/save-node-pos/', views.api_save_node_pos, name='api_save_node_pos'),
+    
+    # Board Management API
+    path('api/boards/', views.api_list_boards, name='api_list_boards'),
+    path('api/boards/create/', views.api_create_board, name='api_create_board'),
+    path('api/boards/<str:board_id>/update/', views.api_update_board, name='api_update_board'),
+    path('api/boards/<str:board_id>/delete/', views.api_delete_board, name='api_delete_board'),
     
     # Task Management API
     path('api/tasks/create/', views.api_create_task, name='api_create_task'),

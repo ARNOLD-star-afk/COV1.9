@@ -60,24 +60,45 @@ class RegisterForm(UserCreationForm):
         self.fields['password1'].help_text = "At least 8 characters with a mix of letters and numbers."
 
     def clean_email(self):
-        """Validate email uniqueness (case-insensitive)."""
+        """Enhanced email validation."""
         email = self.cleaned_data['email'].lower().strip()
+        
+        # Check uniqueness
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(
                 "This email is already registered. Try logging in instead."
             )
+        
+        # Block disposable email domains
+        disposable_domains = ['tempmail.org', '10minutemail.com', 'guerrillamail.com']
+        domain = email.split('@')[1].lower()
+        if domain in disposable_domains:
+            raise forms.ValidationError("Please use a permanent email address.")
+        
         return email
     
     def clean_username(self):
-        """Validate username with additional checks."""
+        """Enhanced username validation."""
         username = self.cleaned_data['username'].strip()
         
         # Check for reserved usernames
-        reserved = ['admin', 'api', 'www', 'mail', 'support', 'help', 'root']
+        reserved = ['admin', 'api', 'www', 'mail', 'support', 'help', 'root', 'system']
         if username.lower() in reserved:
             raise forms.ValidationError("This username is reserved.")
         
+        # Check minimum length
+        if len(username) < 3:
+            raise forms.ValidationError("Username must be at least 3 characters long.")
+        
         return username
+    
+    def save(self, commit=True):
+        """Enhanced user creation with email normalization."""
+        user = super().save(commit=False)
+        user.email = self.cleaned_data['email'].lower().strip()
+        if commit:
+            user.save()
+        return user
 
 
 class BoardForm(forms.ModelForm):

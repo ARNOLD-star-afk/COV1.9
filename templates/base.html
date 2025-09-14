@@ -11,38 +11,73 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="{% static 'css/theme.css' %}" rel="stylesheet" />
+  <link href="{% static 'css/theme.css' %}?v=2" rel="stylesheet" />
   {% block extra_head %}{% endblock %}
 </head>
 <body class="themed bg-grid">
   <div class="bg-decor"></div>
 
-  <!-- Shared header for authenticated pages (landing has its own header) -->
+  {% if request.user.is_authenticated %}
+  <!-- Authenticated header with hamburger menu -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button class="hamburger" id="hamburger">
+        <span></span><span></span><span></span>
+      </button>
+      <a class="brand" href="{% url 'home' %}">{% block navbar_title %}TaskFlow{% endblock %}</a>
+      <div class="nav-actions">
+        <button class="nav-btn" onclick="openCalendarModal()" title="Quick Calendar">📅</button>
+        <button class="nav-btn" onclick="openTaskModal()" title="Add Task">+</button>
+      </div>
+      <div class="profile-wrap">
+        <button class="profile-btn" id="profileBtn">
+          <span class="avatar">👤</span>
+          <span class="uname">{{ request.user.username }}</span>
+          <span class="chev">▾</span>
+        </button>
+        <div class="dropdown" id="profileMenu" hidden>
+          <a class="drop-item" href="{% url 'profile' %}">Profile</a>
+          <a class="drop-item" href="{% url 'password_change' %}">Settings</a>
+          <div class="dropdown-divider"></div>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="drop-item danger" type="submit">Log out</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-back" id="drawerBack" hidden></div>
+    <aside class="drawer" id="drawer" hidden>
+      <div class="drawer-head">
+        <div class="title">Menu</div>
+        <button class="drawer-close" id="drawerClose">✕</button>
+      </div>
+      <nav class="drawer-nav">
+        <a href="{% url 'home' %}" class="menu-link">🏠 Home</a>
+        <a href="{% url 'boards' %}" class="menu-link">📋 Boards</a>
+        <a href="{% url 'list_view' %}" class="menu-link">📝 List View</a>
+        <a href="{% url 'calendar_view' %}" class="menu-link">📅 Calendar</a>
+        <a href="{% url 'dashboard_view' %}" class="menu-link">📊 Dashboard</a>
+        <a href="{% url 'focus_view' %}" class="menu-link">🎯 Focus</a>
+        <div class="menu-divider"></div>
+        <a href="{% url 'analytics' %}" class="menu-link">📈 Analytics</a>
+        <a href="{% url 'profile' %}" class="menu-link">⚙️ Settings</a>
+      </nav>
+    </aside>
+  </header>
+  {% else %}
+  <!-- Guest header -->
   <header class="site-header">
     <div class="container header-inner">
-      <!-- Brand: home for authed, landing for guests -->
-      <a class="brand"
-         href="{% if request.user.is_authenticated %}{% url 'home' %}{% else %}{% url 'landing' %}{% endif %}">
-        {% block navbar_title %}To‑Do{% endblock %}
-      </a>
-
+      <a class="brand" href="{% url 'landing' %}">TaskFlow</a>
       <nav class="nav">
-        {% if request.user.is_authenticated %}
-          <span class="hello">Hello, {{ request.user.username }}</span>
-          <a class="btn ghost" href="{% url 'profile' %}">Profile</a>
-          <a class="btn ghost" href="{% url 'password_change' %}">Change Password</a>
-          <form method="post" action="{% url 'logout' %}" class="inline-form">
-            {% csrf_token %}
-            <button class="btn" type="submit">Log out</button>
-          </form>
-        {% else %}
-          <a class="btn ghost" href="{% url 'login' %}">Log in</a>
-          <a class="btn" href="{% url 'register' %}">Register</a>
-          <a class="btn ghost" href="{% url 'guest_demo' %}">Try demo</a>
-        {% endif %}
+        <a class="btn ghost" href="{% url 'login' %}">Log in</a>
+        <a class="btn" href="{% url 'register' %}">Register</a>
+        <a class="btn ghost" href="{% url 'guest_demo' %}">Try demo</a>
       </nav>
     </div>
   </header>
+  {% endif %}
 
   <main>
     <!-- Flash messages -->
@@ -56,6 +91,199 @@
 
     {% block content %}{% endblock %}
   </main>
+
+  {% if request.user.is_authenticated %}
+  <!-- Task Creation Modal -->
+  <div class="modal" id="taskModal" hidden>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Create New Task</h3>
+        <button class="modal-close" id="closeTaskModal">✕</button>
+      </div>
+      <form id="taskForm">
+        <input type="text" id="taskTitle" placeholder="Task title" required>
+        <textarea id="taskNotes" placeholder="Notes (optional)"></textarea>
+        <select id="taskPriority">
+          <option value="low">Low Priority</option>
+          <option value="medium" selected>Medium Priority</option>
+          <option value="high">High Priority</option>
+          <option value="urgent">Urgent</option>
+        </select>
+        <input type="date" id="taskDueDate">
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="cancelTask">Cancel</button>
+          <button type="submit" class="btn primary">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Calendar Modal -->
+  <div class="modal" id="calendarModal" hidden>
+    <div class="modal-content calendar-modal">
+      <div class="modal-header">
+        <h3>📅 Quick Calendar</h3>
+        <button class="modal-close" id="closeCalendarModal">✕</button>
+      </div>
+      <div class="mini-calendar">
+        <div class="calendar-nav">
+          <button id="prevMonth">‹</button>
+          <span id="currentMonth">January 2024</span>
+          <button id="nextMonth">›</button>
+        </div>
+        <div class="calendar-grid" id="miniCalendarGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // Header functionality
+  document.addEventListener('DOMContentLoaded', () => {
+    const hamburger = document.getElementById('hamburger');
+    const drawer = document.getElementById('drawer');
+    const drawerBack = document.getElementById('drawerBack');
+    const drawerClose = document.getElementById('drawerClose');
+    const profileBtn = document.getElementById('profileBtn');
+    const profileMenu = document.getElementById('profileMenu');
+
+    function toggleDrawer() {
+      const isHidden = drawer.hidden;
+      drawer.hidden = !isHidden;
+      drawerBack.hidden = !isHidden;
+    }
+
+    function closeDrawer() {
+      drawer.hidden = true;
+      drawerBack.hidden = true;
+    }
+
+    function toggleProfile() {
+      profileMenu.hidden = !profileMenu.hidden;
+    }
+
+    hamburger?.addEventListener('click', toggleDrawer);
+    drawerClose?.addEventListener('click', closeDrawer);
+    drawerBack?.addEventListener('click', closeDrawer);
+    profileBtn?.addEventListener('click', toggleProfile);
+
+    // Close menus on outside click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.app-header')) {
+        closeDrawer();
+        if (profileMenu) profileMenu.hidden = true;
+      }
+    });
+
+    // Task Modal
+    const taskModal = document.getElementById('taskModal');
+    const taskForm = document.getElementById('taskForm');
+    
+    window.openTaskModal = () => {
+      taskModal.hidden = false;
+      document.getElementById('taskTitle').focus();
+    };
+
+    function closeTaskModal() {
+      taskModal.hidden = true;
+      taskForm.reset();
+    }
+
+    document.getElementById('closeTaskModal')?.addEventListener('click', closeTaskModal);
+    document.getElementById('cancelTask')?.addEventListener('click', closeTaskModal);
+
+    taskForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('taskTitle').value.trim();
+      if (title) {
+        closeTaskModal();
+        window.location.reload();
+      }
+    });
+
+    // Calendar Modal
+    const calendarModal = document.getElementById('calendarModal');
+    let currentDate = new Date();
+
+    window.openCalendarModal = () => {
+      calendarModal.hidden = false;
+      renderMiniCalendar();
+    };
+
+    function closeCalendarModal() {
+      calendarModal.hidden = true;
+    }
+
+    document.getElementById('closeCalendarModal')?.addEventListener('click', closeCalendarModal);
+
+    function renderMiniCalendar() {
+      const grid = document.getElementById('miniCalendarGrid');
+      const monthSpan = document.getElementById('currentMonth');
+      
+      if (!grid || !monthSpan) return;
+
+      monthSpan.textContent = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+      grid.innerHTML = '<div class="weekdays">Sun Mon Tue Wed Thu Fri Sat</div>';
+      
+      for (let i = 0; i < 42; i++) {
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
+        
+        const dayEl = document.createElement('div');
+        dayEl.className = 'calendar-day';
+        dayEl.textContent = date.getDate();
+        dayEl.style.cursor = 'pointer';
+        
+        if (date.getMonth() !== month) dayEl.classList.add('other-month');
+        if (date.toDateString() === new Date().toDateString()) dayEl.classList.add('today');
+        
+        dayEl.onclick = function() {
+          const dateStr = date.toISOString().split('T')[0];
+          const dueDateInput = document.getElementById('taskDueDate');
+          if (dueDateInput) dueDateInput.value = dateStr;
+          closeCalendarModal();
+          setTimeout(() => openTaskModal(), 100);
+        };
+        
+        grid.appendChild(dayEl);
+      }
+    }
+
+    document.getElementById('prevMonth')?.addEventListener('click', () => {
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      renderMiniCalendar();
+    });
+
+    document.getElementById('nextMonth')?.addEventListener('click', () => {
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      renderMiniCalendar();
+    });
+
+    // Close modals on escape and backdrop click
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeTaskModal();
+        closeCalendarModal();
+      }
+    });
+
+    // Close modals on backdrop click
+    taskModal?.addEventListener('click', (e) => {
+      if (e.target === taskModal) closeTaskModal();
+    });
+    calendarModal?.addEventListener('click', (e) => {
+      if (e.target === calendarModal) closeCalendarModal();
+    });
+  });
+  </script>
+  {% endif %}
 
   {% block extra_scripts %}{% endblock %}
 </body>

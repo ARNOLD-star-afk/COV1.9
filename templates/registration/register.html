@@ -4,6 +4,7 @@
 
 {% block extra_head %}
   <link href="{% static 'css/auth.css' %}" rel="stylesheet">
+  <meta name="csrf-token" content="{{ csrf_token }}">
 {% endblock %}
 
 {% block content %}
@@ -19,31 +20,56 @@
     <div class="auth-title">Create your account</div>
     <div class="auth-sub">Start clean and keep your day organized.</div>
 
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
     {% if form.non_field_errors %}
-      <div class="non-field-errors">{{ form.non_field_errors }}</div>
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
     {% endif %}
 
     <form method="post" class="form" novalidate>
       {% csrf_token %}
       <div class="field">
-        <label>Username</label>
+        <label for="{{ form.username.id_for_label }}">Username</label>
         {{ form.username }}
-        {% if form.username.errors %}<ul class="errorlist">{{ form.username.errors }}</ul>{% endif %}
+        {% if form.username.errors %}
+          <div class="field-errors">
+            {% for error in form.username.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
+        <small class="field-help">{{ form.username.help_text }}</small>
       </div>
       <div class="field">
-        <label>Email</label>
+        <label for="{{ form.email.id_for_label }}">Email</label>
         {{ form.email }}
-        {% if form.email.errors %}<ul class="errorlist">{{ form.email.errors }}</ul>{% endif %}
+        {% if form.email.errors %}
+          <div class="field-errors">
+            {% for error in form.email.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
+        <small class="field-help">{{ form.email.help_text }}</small>
       </div>
       <div class="field">
-        <label>Password</label>
+        <label for="{{ form.password1.id_for_label }}">Password</label>
         {{ form.password1 }}
-        {% if form.password1.errors %}<ul class="errorlist">{{ form.password1.errors }}</ul>{% endif %}
+        {% if form.password1.errors %}
+          <div class="field-errors">
+            {% for error in form.password1.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
+        <small class="field-help">{{ form.password1.help_text }}</small>
       </div>
       <div class="field">
-        <label>Confirm Password</label>
+        <label for="{{ form.password2.id_for_label }}">Confirm Password</label>
         {{ form.password2 }}
-        {% if form.password2.errors %}<ul class="errorlist">{{ form.password2.errors }}</ul>{% endif %}
+        {% if form.password2.errors %}
+          <div class="field-errors">
+            {% for error in form.password2.errors %}<span class="error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endif %}
       </div>
 
       <div class="actions">
@@ -56,5 +82,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
+  <script src="{% static 'js/csrf-fix.js' %}"></script>
   <script src="{% static 'js/auth.js' %}"></script>
 {% endblock %}

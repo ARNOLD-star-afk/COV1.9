@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ board.title }} • List View{% endblock %}
+
+{% block extra_head %}
+<style>
+    .list-container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .list-header h1 { font-size: 2rem; font-weight: 700; color: var(--text); }
+    .list-controls { display: flex; gap: 1rem; align-items: center; }
+    .filter-btn { padding: 0.5rem 1rem; border: 1px solid rgba(255,255,255,.08); border-radius: 8px; background: var(--panel); color: var(--muted); cursor: pointer; transition: all 0.2s; }
+    .filter-btn:hover, .filter-btn.active { background: var(--blue); color: white; border-color: var(--blue); }
+    .task-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .task-item { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--panel); border-radius: 12px; border: 1px solid rgba(255,255,255,.08); transition: all 0.2s; }
+    .task-item:hover { border-color: var(--blue); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .task-checkbox { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,.08); border-radius: 4px; cursor: pointer; position: relative; }
+    .task-checkbox.checked { background: var(--blue); border-color: var(--blue); }
+    .task-checkbox.checked::after { content: '✓'; position: absolute; top: -2px; left: 2px; color: white; font-size: 14px; }
+    .task-content { flex: 1; }
+    .task-title { font-weight: 600; color: var(--text); margin-bottom: 0.25rem; }
+    .task-meta { display: flex; gap: 1rem; font-size: 0.875rem; color: var(--muted); }
+    .priority-badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .priority-urgent { background: rgba(239, 68, 68, 0.2); color: #dc2626; }
+    .priority-high { background: rgba(245, 158, 11, 0.2); color: #d97706; }
+    .priority-medium { background: rgba(59, 130, 246, 0.2); color: #2563eb; }
+    .priority-low { background: rgba(107, 114, 128, 0.2); color: #6b7280; }
+    .due-date { color: var(--muted); }
+    .due-date.overdue { color: #dc2626; font-weight: 600; }
+    .add-task-btn { position: fixed; bottom: 2rem; right: 2rem; width: 56px; height: 56px; border-radius: 50%; background: var(--blue); color: white; border: none; font-size: 24px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: all 0.2s; }
+    .add-task-btn:hover { transform: scale(1.1); }
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state h3 { font-size: 1.5rem; margin-bottom: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+  <div class="list-container">
+    <div class="list-header">
+      <h1>📋 {{ board.title }}</h1>
+      <div class="list-controls">
+        <button class="filter-btn active" data-filter="all">All Tasks</button>
+        <button class="filter-btn" data-filter="pending">Pending</button>
+        <button class="filter-btn" data-filter="completed">Completed</button>
+        <button class="filter-btn" data-filter="urgent">Urgent</button>
+      </div>
+    </div>
+    
+    {% if tasks %}
+      <div class="task-list" id="taskList">
+        {% for task in tasks %}
+          <div class="task-item" data-priority="{{ task.priority }}" data-status="{% if task.is_done %}completed{% else %}pending{% endif %}">
+            <div class="task-checkbox {% if task.is_done %}checked{% endif %}" data-task-id="{{ task.id }}"></div>
+            <div class="task-content">
+              <div class="task-title">{{ task.title }}</div>
+              <div class="task-meta">
+                <span class="priority-badge priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                {% if task.due_date %}
+                  <span class="due-date {% if task.due_date < now and not task.is_done %}overdue{% endif %}">
+                    Due: {{ task.due_date|date:"M j, Y" }}
+                  </span>
+                {% endif %}
+                <span class="status-badge">{{ task.get_status_display }}</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No tasks yet</h3>
+        <p>Create your first task to get started with your list.</p>
+      </div>
+    {% endif %}
+  </div>
+  
+  <button class="add-task-btn" id="addTaskBtn">+</button>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const taskItems = document.querySelectorAll('.task-item');
+      const checkboxes = document.querySelectorAll('.task-checkbox');
+      
+      // Filter functionality
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          const filter = btn.dataset.filter;
+          taskItems.forEach(item => {
+            const priority = item.dataset.priority;
+            const status = item.dataset.status;
+            
+            let show = true;
+            if (filter === 'pending') show = status === 'pending';
+            else if (filter === 'completed') show = status === 'completed';
+            else if (filter === 'urgent') show = priority === 'urgent';
+            
+            item.style.display = show ? 'flex' : 'none';
+          });
+        });
+      });
+      
+      // Checkbox functionality
+      checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('click', () => {
+          const taskId = checkbox.dataset.taskId;
+          const isChecked = checkbox.classList.contains('checked');
+          
+          // Toggle visual state
+          checkbox.classList.toggle('checked');
+          const taskItem = checkbox.closest('.task-item');
+          taskItem.dataset.status = isChecked ? 'pending' : 'completed';
+          
+          // Send API request to update task status
+          fetch(`/api/tasks/${taskId}/update/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ is_done: !isChecked })
+          }).catch(err => console.error('Error updating task:', err));
+        });
+      });
+      
+      // Add task button
+      document.getElementById('addTaskBtn').addEventListener('click', () => {
+        openTaskModal();
+      });
+    });
+</script>
+{% endblock %}
